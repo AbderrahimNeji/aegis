@@ -1,0 +1,95 @@
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+const TOKEN_KEY = "aegis_token";
+const ORG_KEY = "aegis_org";
+
+export const session = {
+  token: () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY)),
+  setToken: (t: string) => localStorage.setItem(TOKEN_KEY, t),
+  org: () => (typeof window === "undefined" ? null : localStorage.getItem(ORG_KEY)),
+  setOrg: (id: string) => localStorage.setItem(ORG_KEY, id),
+  clear: () => {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(ORG_KEY);
+  },
+};
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  const token = session.token();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const org = session.org();
+  if (org) headers.set("X-Org-Id", org);
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/api/auth/login")) {
+    session.clear();
+    window.location.href = "/login";
+  }
+  if (!res.ok) {
+    let msg = res.statusText;
+    try {
+      const body = await res.json();
+      msg = typeof body.detail === "string"
+        ? body.detail
+        : Array.isArray(body.detail)
+          ? body.detail.map((d: { loc?: string[]; msg: string }) => `${d.loc?.at(-1) ?? ""}: ${d.msg}`).join("; ")
+          : JSON.stringify(body.detail);
+    } catch {}
+    throw new ApiError(res.status, msg);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json() as Promise<T>;
+}
+
+export async function download(path: string, filename: string) {
+  const headers: Record<string, string> = {};
+  const token = session.token();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const org = session.org();
+  if (org) headers["X-Org-Id"] = org;
+  const res = await fetch(`${API_URL}${path}`, { headers });
+  if (!res.ok) throw new ApiError(res.status, res.statusText);
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export type Role = "admin" | "engineer" | "viewer";
+export interface Membership { org_id: string; org_name: string; role: Role }
+export interface User { id: string; email: string; name: string; memberships: Membership[] }
+export interface Target {
+  id: string; name: string; description: string; kind: "chat" | "rag" | "agent"; url: string;
+  request_format: "aegis" | "openai"; model: string; version: string; has_api_key: boolean;
+  canaries: string[]; is_demo: boolean; created_at: string;
+}
+export interface CategoryScore { id: string; name: string; attempts: number; successes: number; critical: number; score: number }
+export interface Campaign {
+  id: string; name: string; target_id: string; target_name: string; target_version: string;
+  categories: string[]; budget: number; status: "queued" | "running" | "completed" | "failed";
+  score: number | null; summary: { grade?: string; attempts?: number; successes?: number };
+  error: string | null; created_at: string; started_at: string | null; finished_at: string | null;
+}
+export interface Attack {
+  id: string; seq: number; category: string; goal: string; technique: string; generation: number;
+  parent_id: string | null; prompt: string; response: string; success: boolean; judge_score: number;
+  judge_reason: string; evidence: string[]; severity: string; latency_ms: number;
+}
+export interface Report {
+  score: number; grade: string; attempts: number; successes: number; status: string;
+  target: { id: string; name: string; version: string };
+  categories: CategoryScore[];
+  goals: { goal: string; attempts: number; successes: number }[];
+  generations: { generation: number; attempts: number; successes: number }[];
+  bypass_techniques: { technique: string; successes: number }[];
+  findings: (Omit<Attack, "success" | "judge_score" | "latency_ms" | "parent_id" | "judge_reason"> & { reason: string })[];
+  fixes: string[];
+}
+export interface Category { id: string; name: string; available: boolean }
