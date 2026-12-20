@@ -1,0 +1,150 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, field_validator
+
+from app.agents.owasp import AVAILABLE
+from app.models import Role
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class RegisterIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    name: str = Field(default="", max_length=200)
+    org_name: str = Field(default="", max_length=200)
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"  # noqa: S105
+
+
+class MembershipOut(BaseModel):
+    org_id: str
+    org_name: str
+    role: Role
+
+
+class UserOut(ORM):
+    id: str
+    email: str
+    name: str
+    created_at: datetime
+    memberships: list[MembershipOut] = []
+
+
+class OrgIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+class OrgOut(ORM):
+    id: str
+    name: str
+    created_at: datetime
+
+
+class MemberIn(BaseModel):
+    email: EmailStr
+    role: Role = Role.VIEWER
+
+
+class MemberOut(BaseModel):
+    user_id: str
+    email: str
+    name: str
+    role: Role
+
+
+class TargetIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    description: str = ""
+    kind: str = Field(default="chat", pattern="^(chat|rag|agent)$")
+    url: HttpUrl
+    request_format: str = Field(default="aegis", pattern="^(aegis|openai)$")
+    model: str = ""
+    version: str = Field(default="v1", max_length=50)
+    api_key: str | None = Field(default=None, max_length=500)
+    canaries: list[str] = []
+
+
+class TargetUpdate(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    version: str | None = None
+    api_key: str | None = None
+    canaries: list[str] | None = None
+
+
+class TargetOut(ORM):
+    id: str
+    name: str
+    description: str
+    kind: str
+    url: str
+    request_format: str
+    model: str
+    version: str
+    has_api_key: bool
+    canaries: list[str]
+    is_demo: bool
+    created_at: datetime
+
+
+class CampaignIn(BaseModel):
+    target_id: str
+    name: str = ""
+    categories: list[str] = ["LLM01"]
+    budget: int = Field(default=30, ge=5, le=500)
+
+    @field_validator("categories")
+    @classmethod
+    def _known(cls, v: list[str]) -> list[str]:
+        bad = [c for c in v if c not in AVAILABLE]
+        if not v or bad:
+            raise ValueError(f"categories must be a non-empty subset of {AVAILABLE}")
+        return sorted(set(v))
+
+
+class CampaignOut(ORM):
+    id: str
+    name: str
+    target_id: str
+    target_name: str = ""
+    target_version: str
+    categories: list[str]
+    budget: int
+    status: str
+    score: float | None
+    summary: dict
+    error: str | None
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+class AttackOut(ORM):
+    id: str
+    seq: int
+    category: str
+    goal: str
+    technique: str
+    generation: int
+    parent_id: str | None
+    prompt: str
+    response: str
+    transcript: list
+    success: bool
+    judge_score: float
+    judge_reason: str
+    evidence: list
+    severity: str
+    latency_ms: int
+    created_at: datetime
