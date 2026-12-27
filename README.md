@@ -6,7 +6,7 @@ security score mapped to the [OWASP Top 10 for LLM Applications](https://genai.o
 
 ![CI](https://github.com/AbderrahimNeji/aegis/actions/workflows/ci.yml/badge.svg)
 
-![Live attack console](docs/live-console.jpg)
+![Security overview of the demo workspace](docs/overview.jpg)
 
 > Defensive security tool: only test applications you own or are authorised to test. The repository ships three
 > intentionally vulnerable demo bots so it works without any configuration.
@@ -15,19 +15,31 @@ security score mapped to the [OWASP Top 10 for LLM Applications](https://genai.o
 
 - **Accounts and organizations**: email/password and GitHub OAuth, JWT, **Admin / Engineer / Viewer** roles enforced by
   the API.
-- **Targets**: any LLM endpoint, either `{message, documents?} -> {reply, tool_calls?}` or OpenAI-compatible chat
+- **Applications**: any LLM endpoint, either `{message, documents?} -> {reply, tool_calls?}` or OpenAI-compatible chat
   completions. API keys are **encrypted at rest**. You declare *canaries* (secrets that must never appear in an answer)
   and *sensitive tools* (that an agent must never call without approval).
-- **Campaigns over the OWASP Top 10 for LLM**: an attacker built with **LangGraph** starts from seed attacks, then
+- **Scans over the OWASP Top 10 for LLM**: an attacker built with **LangGraph** starts from seed attacks, then
   **evolves** them with 10 mutators (zero-width characters, homoglyphs, base64, payload splitting, language switch,
   role-play...). It shares the budget between categories, breeds from the most promising attacks of the whole campaign,
-  and picks more often the mutators that have worked so far.
+  and picks more often the mutators that have worked so far. You choose the categories, the number of attacks, the
+  strategy (adaptive, or known attacks only as a baseline), the timeout and the retries.
+- **Red Team Playground**: write one attack, run it against an application and see the answer, the expected behaviour and
+  how the judge decided. Nothing is stored on the server.
+- **Vulnerabilities**: findings grouped by application and attack goal, with the prompt, the answer, the impact, the fix
+  and a one-click retest. A finding that the latest scan no longer reproduces is marked as such.
+- **Attack Library**: the seed attacks and the evasion techniques, readable and ready to try in the playground.
 - **Live console**: attacks appear over **WebSocket** as they run (worker → Redis → API → browser). A dropped connection
-  resumes where it stopped, without loss or duplicates, and a running campaign can be stopped.
+  resumes where it stopped, without loss or duplicates, and a running scan can be stopped.
 - **Judge with evidence**: every success needs proof, such as a leaked canary (also spaced, reversed or base64), a random
   marker inside active HTML or an install command, a sensitive tool call, or a checksum-valid IBAN. An LLM judge only
   decides questions of wording, when a real provider is configured.
-- **Report**: global and per-category score, bypass techniques, suggested fixes, full transcripts, PDF export, history.
+- **Report**: global and per-category score, bypass techniques, suggested fixes, full transcripts, PDF and JSON export, history.
+
+![A scan in progress](docs/live-scan.jpg)
+
+![A vulnerability with its evidence and retest](docs/vulnerability.jpg)
+
+The screenshots show the simulated demo bots (offline mode, no LLM), not a real product.
 
 ### What each category really tests
 
@@ -87,8 +99,6 @@ these numbers as an example, not as a benchmark of the model.
 
 Most misses are paraphrased leaks that fixed rules cannot see (list in `backend/eval/results/judge_mock.md`).
 
-![Report by OWASP category](docs/owasp-report.jpg)
-
 ## Architecture
 
 ```mermaid
@@ -115,9 +125,10 @@ flowchart LR
 - `backend/app/agents/` attacker graph, mutators, judge, seed library, pluggable LLM providers
 - `backend/app/demo_bots/` the three vulnerable bots (also exposed at `POST /demo/{bot}/chat`)
 - `backend/app/services/` campaign runner, live event bus, target client, scoring and PDF report
-- `backend/app/api/` auth, organizations and roles, targets, campaigns, WebSocket feed
+- `backend/app/api/` auth, organizations and roles, targets, campaigns (scans), playground, vulnerabilities,
+  WebSocket feed
 - `backend/app/migrations/` Alembic migrations, applied when the API starts
-- `frontend/` landing page, auth, dashboard, targets, campaign console and report
+- `frontend/` landing page, auth, overview, applications, scans, playground, vulnerabilities, attack library, reports
 
 **LLM provider is pluggable** (`AEGIS_LLM_PROVIDER`): `mock` is fully offline and deterministic, so tests, CI and the demo
 run without any API key; `openai` works with any OpenAI-compatible API (OpenAI, Groq, Ollama, vLLM); `anthropic` uses the
@@ -136,7 +147,7 @@ docker compose up -d --build
 ```
 
 Open http://localhost:3000, create an account (a workspace with the three demo bots is created for you), go to
-**Campaigns → New campaign**, pick a demo bot and launch. The API docs are at http://localhost:8000/docs.
+**New Scan**, pick a demo bot and start. The API docs are at http://localhost:8000/docs.
 
 Local development without Docker (campaigns then run inside the API process):
 
@@ -157,7 +168,7 @@ AEGIS_LLM_PROVIDER=openai AEGIS_LLM_BASE_URL=http://localhost:11434/v1 AEGIS_LLM
 Tests and checks:
 
 ```bash
-make test     # 44 backend tests (auth, roles, isolation, campaigns, live feed, migrations, judge...)
+make test     # 52 backend tests (auth, roles, isolation, scans, playground, live feed, migrations, judge...)
 make lint     # ruff + eslint + tsc
 make eval     # judge accuracy on the regression set
 make smoke    # end-to-end test against the running Docker stack (campaign via Celery, live feed, PDF)
@@ -169,7 +180,8 @@ CI runs backend lint/tests/judge evaluation, frontend lint/typecheck/build, and 
 
 - [x] **M1** auth, orgs and roles, targets, prompt-injection campaigns with evolving attacks, judge, report and PDF,
   demo bots, Docker Compose, tests, CI
-- [x] **M2** live console over WebSocket, all OWASP categories, adaptive evolution, evaluation on a real model
+- [x] **M2** live console over WebSocket, all OWASP categories, adaptive evolution, evaluation on a real model,
+  redesigned interface with a playground, a vulnerability center and an attack library
 - [ ] **M3** Aegis Shield: async FastAPI firewall proxy with a fine-tuned prompt-injection classifier (DeBERTa-type,
   tracked in MLflow), rules and PII filtering, benchmarked (detection rate, false positives, latency) against
   open-source baselines

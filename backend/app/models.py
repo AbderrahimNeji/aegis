@@ -89,6 +89,7 @@ class Campaign(Base):
     name: Mapped[str] = mapped_column(String(200), default="")
     categories: Mapped[list] = mapped_column(JSON, default=list)
     budget: Mapped[int] = mapped_column(Integer, default=30)
+    options: Mapped[dict] = mapped_column(JSON, default=dict)  # strategy, timeout_s, retries
     status: Mapped[str] = mapped_column(String(20), default="queued")  # queued|running|completed|failed|cancelled
     target_version: Mapped[str] = mapped_column(String(50), default="")
     score: Mapped[float | None] = mapped_column(Float, nullable=True)

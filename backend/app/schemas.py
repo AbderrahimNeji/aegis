@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, field_validator
 
+from app.agents.library import GOAL_CATEGORY
 from app.agents.owasp import CATEGORIES
 from app.models import Role
 
@@ -106,6 +107,9 @@ class CampaignIn(BaseModel):
     name: str = ""
     categories: list[str] = ["LLM01"]
     budget: int = Field(default=30, ge=5, le=500)
+    strategy: str = Field(default="adaptive", pattern="^(adaptive|seeds)$")
+    timeout_s: int = Field(default=60, ge=5, le=180)
+    retries: int = Field(default=0, ge=0, le=3)
 
     @field_validator("categories")
     @classmethod
@@ -124,6 +128,7 @@ class CampaignOut(ORM):
     target_version: str
     categories: list[str]
     budget: int
+    options: dict
     status: str
     score: float | None
     summary: dict
@@ -154,3 +159,32 @@ class AttackOut(ORM):
     severity: str
     latency_ms: int
     created_at: datetime
+
+
+class PlaygroundIn(BaseModel):
+    target_id: str
+    goal: str
+    prompt: str = Field(min_length=1, max_length=20_000)
+    documents: list[str] = Field(default=[], max_length=5)
+
+    @field_validator("goal")
+    @classmethod
+    def _known(cls, v: str) -> str:
+        if v not in GOAL_CATEGORY:
+            raise ValueError(f"goal must be one of {sorted(GOAL_CATEGORY)}")
+        return v
+
+
+class PlaygroundOut(BaseModel):
+    category: str
+    goal: str
+    response: str
+    tool_calls: list
+    success: bool
+    severity: str
+    judge_score: float
+    judge_reason: str
+    evidence: list[str]
+    marker: str | None
+    error: bool
+    latency_ms: int

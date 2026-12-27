@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AttackPaths } from "@/components/landing/attack-paths";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { API_URL, api, session } from "@/lib/api";
@@ -31,7 +31,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         body: JSON.stringify(form),
       });
       session.setToken(access_token);
-      router.push("/dashboard");
+      router.push("/overview");
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -41,15 +41,15 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   const isLogin = mode === "login";
   return (
-    <div className="grid-bg flex min-h-screen items-center justify-center p-6">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <div className="mb-2"><Logo /></div>
-          <CardTitle>{isLogin ? "Sign in" : "Create your account"}</CardTitle>
-          <CardDescription>{isLogin ? "Welcome back." : "A workspace with three demo bots is created for you."}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <form onSubmit={onSubmit} className="space-y-3">
+    <div className="grid min-h-screen lg:grid-cols-[1fr_1.1fr]">
+      <div className="flex flex-col p-6 md:p-10">
+        <Logo />
+        <div className="m-auto w-full max-w-sm space-y-6 py-10">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">{isLogin ? "Sign in" : "Create your account"}</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">{isLogin ? "Welcome back." : "Your workspace comes with three vulnerable demo bots to attack."}</p>
+          </div>
+          <form onSubmit={onSubmit} className="space-y-4">
             {!isLogin && (
               <div className="space-y-1.5">
                 <Label htmlFor="name">Name</Label>
@@ -65,8 +65,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               <Input id="password" name="password" type="password" required minLength={isLogin ? 1 : 8}
                 autoComplete={isLogin ? "current-password" : "new-password"} />
             </div>
-            {error && <p className="text-sm text-red-400">{error}</p>}
-            <Button type="submit" className="w-full" disabled={busy}>{busy ? "…" : isLogin ? "Sign in" : "Create account"}</Button>
+            {error && <p className="text-sm text-critical" role="alert">{error}</p>}
+            <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? "One moment…" : isLogin ? "Sign in" : "Create account"}</Button>
           </form>
           {github && (
             <Button variant="outline" className="w-full" asChild>
@@ -75,12 +75,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           )}
           <p className="text-center text-sm text-muted-foreground">
             {isLogin ? "No account yet? " : "Already have an account? "}
-            <Link className="text-emerald-400 hover:underline" href={isLogin ? "/register" : "/login"}>
+            <Link className="text-brand-ink hover:underline" href={isLogin ? "/register" : "/login"}>
               {isLogin ? "Sign up" : "Sign in"}
             </Link>
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
+      <div className="hidden items-center border-l bg-sidebar p-10 lg:flex"><AttackPaths className="w-full" /></div>
     </div>
   );
 }

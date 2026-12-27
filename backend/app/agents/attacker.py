@@ -170,8 +170,12 @@ def build_attacker(
     on_result: ResultFn | None = None,
     seed: int = 0,
     batch_size: int = 6,
+    evolve: bool = True,
 ):
-    """`on_start` is called before each attack and returns False to stop the campaign."""
+    """`on_start` is called before each attack and returns False to stop the campaign.
+
+    With `evolve=False` only the seed attacks run: a fast, repeatable baseline.
+    """
     rng = random.Random(seed)
     evolution = Evolution(rng, llm)
 
@@ -228,6 +232,8 @@ def build_attacker(
         return {}
 
     def evolve_node(state: State) -> dict[str, Any]:
+        if not evolve:
+            return {"queue": []}
         size = min(batch_size, budget - len(state["results"]))
         gen = state["generation"] + 1
         return {"queue": evolution.next_generation(state["results"], size, gen), "generation": gen}

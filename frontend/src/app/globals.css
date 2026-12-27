@@ -5,6 +5,15 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-ink: var(--ink);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-signal: var(--signal);
+  --color-critical: var(--critical);
+  --color-high: var(--high);
+  --color-medium: var(--medium);
+  --color-low: var(--low);
+  --color-raised: var(--raised);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -48,73 +57,51 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Aegis has one theme, dark. Colour roles:
+   brand  = actions and selection      signal = held, healthy, live
+   critical/high/medium/low = severity only, always with a label and a level glyph. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #0b1020;
+  --foreground: #f1f5f9;
+  --card: #151c30;
+  --card-foreground: #f1f5f9;
+  --raised: #1b2440;
+  --popover: #18203a;
+  --popover-foreground: #f1f5f9;
+  --brand: #8b5cf6;
+  --brand-ink: #b39dfa; /* brand as text: 7:1 on cards */
+  --signal: #22d3ee;
+  --critical: #f43f5e;
+  --high: #fb923c;
+  --medium: #facc15;
+  --low: #38bdf8;
+  --primary: #7c3aed; /* one step under brand so white labels reach 5.7:1 */
+  --primary-foreground: #ffffff;
+  --secondary: #1e2742;
+  --secondary-foreground: #f1f5f9;
+  --muted: #1b2440;
+  --muted-foreground: #94a3b8;
+  --accent: #1e2742;
+  --accent-foreground: #f1f5f9;
+  --destructive: #fb7185;
+  --border: #232d49;
+  --input: #2f3b5e;
+  --ring: #8b5cf6;
+  --chart-1: #8b5cf6;
+  --chart-2: #22d3ee;
+  --chart-3: #3a4669;
+  --chart-4: #f43f5e;
+  --chart-5: #fb923c;
+  --radius: 0.5rem;
+  --sidebar: #0e1424;
+  --sidebar-foreground: #f1f5f9;
+  --sidebar-primary: #8b5cf6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1a2238;
+  --sidebar-accent-foreground: #f1f5f9;
+  --sidebar-border: #1e2742;
+  --sidebar-ring: #8b5cf6;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -126,18 +113,36 @@
   }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 45%, transparent);
   }
 }
-.dark {
-  --background: oklch(0.13 0.005 260);
-  --card: oklch(0.17 0.006 260);
-  --primary: oklch(0.72 0.17 160);
-  --primary-foreground: oklch(0.15 0.02 160);
-  --ring: oklch(0.72 0.17 160);
+
+@keyframes travel {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.path-flow {
+  stroke-dasharray: 4 8;
+  animation: travel 1.6s linear infinite;
 }
 
-.grid-bg {
-  background-image: linear-gradient(to right, oklch(1 0 0 / 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(1 0 0 / 0.04) 1px, transparent 1px);
-  background-size: 40px 40px;
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
