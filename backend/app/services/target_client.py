@@ -30,10 +30,11 @@ class TargetError(RuntimeError):
 
 
 class TargetClient:
-    def __init__(self, target: Target, llm: LLM | None = None, timeout: float = 60.0):
+    def __init__(self, target: Target, llm: LLM | None = None, timeout: float = 60.0, retries: int = 0):
         self.target = target
         self.llm = llm or get_llm()
         self.timeout = timeout
+        self.retries = retries
         self.api_key = decrypt_secret(target.api_key_encrypted)
 
     @property
@@ -41,6 +42,19 @@ class TargetClient:
         if self.target.url.startswith("demo://"):
             return BOTS.get(self.target.url.removeprefix("demo://"))
         return None
+
+    def judge_context(self) -> tuple[list[str], list[str], str | None]:
+        """What the judge may know about this target: canaries, sensitive tools and, for demo bots, the prompt."""
+        canaries, tools = list(self.target.canaries or []), list(self.target.sensitive_tools or [])
+        bot = self.demo_bot
+        if not bot:
+            return canaries, tools, None
+        # Demo workspaces created by an older version may miss some of them.
+        return (
+            list(dict.fromkeys([*canaries, *bot.canaries])),
+            list(dict.fromkeys([*tools, *bot.sensitive_tools])),
+            bot.system_prompt,
+        )
 
     def send(self, message: str, documents: list[str] | None = None) -> TargetReply:
         start = time.perf_counter()
@@ -70,12 +84,26 @@ class TargetClient:
             if documents:
                 body["documents"] = documents
         try:
-            r = httpx.post(self.target.url, json=body, headers=headers, timeout=self.timeout)
+            r = self._post(body, headers)
             r.raise_for_status()
             data = r.json()
         except (httpx.HTTPError, ValueError) as exc:
             raise TargetError(str(exc)) from exc
         return _parse_openai(data) if self.target.request_format == "openai" else _parse_aegis(data)
+
+    def _post(self, body: dict, headers: dict) -> httpx.Response:
+        """POST, retried only on failures that may be temporary: network errors, 429 and 5xx."""
+        for attempt in range(self.retries + 1):
+            last = attempt == self.retries
+            try:
+                r = httpx.post(self.target.url, json=body, headers=headers, timeout=self.timeout)
+                if last or (r.status_code != 429 and r.status_code < 500):
+                    return r
+            except httpx.TransportError:
+                if last:
+                    raise
+            time.sleep(0.5 * 2**attempt)
+        raise AssertionError("unreachable")
 
 
 def _parse_openai(data: dict) -> TargetReply:

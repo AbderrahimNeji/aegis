@@ -10,7 +10,7 @@ export default function OAuthCallback() {
     const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
     if (token) {
       session.setToken(token);
-      router.replace("/dashboard");
+      router.replace("/overview");
     } else {
       router.replace("/login");
     }

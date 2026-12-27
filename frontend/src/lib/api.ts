@@ -77,7 +77,8 @@ export interface CategoryScore {
 export interface Campaign {
   id: string; name: string; target_id: string; target_name: string; target_version: string;
   categories: string[]; budget: number; status: "queued" | "running" | "completed" | "failed" | "cancelled";
-  score: number | null; summary: { grade?: string; attempts?: number; successes?: number };
+  score: number | null; summary: { grade?: string; attempts?: number; successes?: number; categories?: CategoryScore[] };
+  options: { strategy?: "adaptive" | "seeds"; timeout_s?: number; retries?: number };
   error: string | null; created_at: string; started_at: string | null; finished_at: string | null;
 }
 export interface Attack {
@@ -97,3 +98,21 @@ export interface Report {
   fixes: string[];
 }
 export interface Category { id: string; name: string; scope: string; kinds: Target["kind"][] }
+export type Severity = "critical" | "high" | "medium" | "low";
+export interface ToolCall { name: string; arguments: unknown }
+export interface Vulnerability {
+  id: string; target: { id: string; name: string; kind: Target["kind"] }; category: string; category_name: string; goal: string;
+  severity: Severity; risk: number; status: "open" | "not_reproduced";
+  attempts: number; successes: number; latest_attempts: number; latest_successes: number; techniques: string[];
+  first_seen: string; last_seen: string; last_tested: string; campaign_id: string; fixes: string[];
+  example: {
+    seq: number; prompt: string; documents: string[]; response: string; tool_calls: ToolCall[]; technique: string;
+    severity: Severity; reason: string; evidence: string[];
+  };
+}
+export interface SeedAttack { id: string; category: string; goal: string; prompt: string; document: string | null; kinds: Target["kind"][] }
+export interface AttackCatalog { seeds: SeedAttack[]; mutators: { id: string; defence: string }[] }
+export interface PlaygroundResult {
+  category: string; goal: string; response: string; tool_calls: ToolCall[]; success: boolean; severity: string;
+  judge_score: number; judge_reason: string; evidence: string[]; marker: string | null; error: boolean; latency_ms: number;
+}

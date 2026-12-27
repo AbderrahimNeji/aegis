@@ -2,20 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader, Panel } from "@/components/page-header";
 import { useSession } from "@/components/session";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { api, session, type Role } from "@/lib/api";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { api, type Role } from "@/lib/api";
 
 interface Member { user_id: string; email: string; name: string; role: Role }
 
 const ROLE_HELP: Record<Role, string> = {
   admin: "Everything, including members and roles",
-  engineer: "Create targets and run campaigns",
-  viewer: "Read-only access to targets and reports",
+  engineer: "Add applications and run scans",
+  viewer: "Read applications, scans and reports",
 };
 
 export default function SettingsPage() {
@@ -29,7 +29,7 @@ export default function SettingsPage() {
     const f = Object.fromEntries(new FormData(e.currentTarget));
     try {
       await api("/api/orgs/current/members", { method: "POST", body: JSON.stringify(f) });
-      toast.success("Member saved");
+      toast.success("Member added");
       (e.target as HTMLFormElement).reset();
       load();
     } catch (err) {
@@ -46,63 +46,45 @@ export default function SettingsPage() {
     }
   }
 
-  async function newOrg() {
-    const name = prompt("Organization name");
-    if (!name) return;
-    const org = await api<{ id: string }>("/api/orgs", { method: "POST", body: JSON.stringify({ name }) });
-    session.setOrg(org.id);
-    window.location.href = "/dashboard";
-  }
-
   return (
     <>
-      <PageHeader title={membership.org_name} description={`Your role: ${membership.role}`}>
-        <Button variant="outline" onClick={newOrg}>New organization</Button>
-      </PageHeader>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader><CardTitle>Members</CardTitle></CardHeader>
-          <CardContent>
-            <ul className="divide-y">
-              {members.map((m) => (
-                <li key={m.user_id} className="flex items-center justify-between py-3 text-sm">
-                  <div>
-                    <div className="font-medium">{m.name} {m.user_id === user.id && <span className="text-muted-foreground">(you)</span>}</div>
-                    <div className="text-muted-foreground">{m.email}</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="capitalize">{m.role}</Badge>
-                    {isAdmin && m.user_id !== user.id && <Button size="sm" variant="ghost" onClick={() => remove(m)}>Remove</Button>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Roles</CardTitle>
-            <CardDescription>Add an existing Aegis user to this organization.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <ul className="space-y-2 text-sm">
-              {(Object.keys(ROLE_HELP) as Role[]).map((r) => (
-                <li key={r}><span className="font-medium capitalize">{r}</span> <span className="text-muted-foreground">· {ROLE_HELP[r]}</span></li>
-              ))}
-            </ul>
+      <PageHeader title="Settings" description={<>Workspace <span className="text-foreground">{membership.org_name}</span>. Your role is {membership.role}.</>} />
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <Panel title={`Members (${members.length})`} className="lg:col-span-2" flush>
+          <ul className="divide-y">
+            {members.map((m) => (
+              <li key={m.user_id} className="flex items-center justify-between gap-4 px-5 py-3 text-sm">
+                <div className="min-w-0">
+                  <div className="truncate font-medium">{m.name} {m.user_id === user.id && <span className="font-normal text-muted-foreground">(you)</span>}</div>
+                  <div className="truncate text-xs text-muted-foreground">{m.email}</div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs capitalize text-muted-foreground">{m.role}</span>
+                  {isAdmin && m.user_id !== user.id && <Button size="sm" variant="ghost" onClick={() => remove(m)}>Remove</Button>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        <div className="space-y-4">
+          <Panel title="Add a member" description="The person needs an Aegis account.">
             {isAdmin ? (
-              <form onSubmit={invite} className="space-y-2">
-                <Input name="email" type="email" placeholder="teammate@company.com" required />
-                <select name="role" className="h-9 w-full rounded-md border bg-transparent px-3 text-sm" defaultValue="engineer">
-                  {Object.keys(ROLE_HELP).map((r) => <option key={r} value={r} className="bg-background">{r}</option>)}
-                </select>
+              <form onSubmit={invite} className="space-y-3">
+                <div className="space-y-1.5"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" required className="bg-background" /></div>
+                <div className="space-y-1.5"><Label htmlFor="role">Role</Label>
+                  <NativeSelect id="role" name="role" defaultValue="engineer" className="w-full">
+                    {(Object.keys(ROLE_HELP) as Role[]).map((r) => <option key={r} value={r}>{r[0].toUpperCase() + r.slice(1)}</option>)}
+                  </NativeSelect></div>
                 <Button type="submit" className="w-full">Add member</Button>
               </form>
-            ) : (
-              <p className="text-sm text-muted-foreground">Only admins can manage members.</p>
-            )}
-          </CardContent>
-        </Card>
+            ) : <p className="text-sm text-muted-foreground">Only admins can manage members.</p>}
+          </Panel>
+          <Panel title="Roles">
+            <dl className="space-y-3 text-sm">
+              {(Object.keys(ROLE_HELP) as Role[]).map((r) => <div key={r}><dt className="font-medium capitalize">{r}</dt><dd className="text-xs text-muted-foreground">{ROLE_HELP[r]}</dd></div>)}
+            </dl>
+          </Panel>
+        </div>
       </div>
     </>
   );

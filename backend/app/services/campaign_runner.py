@@ -40,13 +40,9 @@ def run_campaign(campaign_id: str, db: Session | None = None) -> None:
 
         target = campaign.target
         llm = get_llm()
-        client = TargetClient(target, llm)
-        bot = client.demo_bot
-        canaries, sensitive_tools = list(target.canaries or []), list(target.sensitive_tools or [])
-        if bot:  # demo workspaces created by an older version may miss some of them
-            canaries = list(dict.fromkeys([*canaries, *bot.canaries]))
-            sensitive_tools = list(dict.fromkeys([*sensitive_tools, *bot.sensitive_tools]))
-        system_prompt = bot.system_prompt if bot else None
+        opts = campaign.options or {}
+        client = TargetClient(target, llm, timeout=opts.get("timeout_s", 60), retries=opts.get("retries", 0))
+        canaries, sensitive_tools, system_prompt = client.judge_context()
 
         delay = get_settings().attack_delay_ms / 1000
 
@@ -101,6 +97,7 @@ def run_campaign(campaign_id: str, db: Session | None = None) -> None:
             llm=llm,
             on_start=on_start,
             on_result=on_result,
+            evolve=opts.get("strategy") != "seeds",
             seed=zlib.crc32(campaign.id.encode()),
         )
         db.refresh(campaign)

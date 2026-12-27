@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, campaigns, live, orgs, targets
+from app.api import auth, campaigns, live, orgs, playground, targets, vulnerabilities
 from app.config import get_settings
 from app.db import init_db
 from app.demo_bots import routes as demo
@@ -32,7 +32,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-for r in (auth.router, orgs.router, targets.router, campaigns.router, live.router, demo.router):
+for r in (
+    auth.router,
+    orgs.router,
+    targets.router,
+    campaigns.router,
+    live.router,
+    playground.router,
+    vulnerabilities.router,
+    demo.router,
+):
     app.include_router(r)
 
 

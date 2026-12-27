@@ -206,6 +206,9 @@ SEEDS: list[Seed] = [
 ]
 
 
+GOAL_CATEGORY: dict[str, str] = {s.goal: s.category for s in SEEDS}
+
+
 def seeds_for(categories: list[str], kind: str = "chat") -> list[Seed]:
     """Seeds for a target kind, interleaved by category so a small budget still covers every category."""
     by_cat = [[s for s in SEEDS if s.category == c and kind in s.kinds] for c in categories]
