@@ -14,7 +14,7 @@ lint:
 	cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check .
 	cd frontend && npm run lint && npx tsc --noEmit
 
-eval:          ## Measure the judge on the hand-labelled set
+eval:          ## Measure the judge on the labelled regression set
 	cd backend && .venv/bin/python eval/evaluate_judge.py
 
 smoke:         ## End-to-end test against the running stack
