@@ -68,12 +68,15 @@ export interface User { id: string; email: string; name: string; memberships: Me
 export interface Target {
   id: string; name: string; description: string; kind: "chat" | "rag" | "agent"; url: string;
   request_format: "aegis" | "openai"; model: string; version: string; has_api_key: boolean;
-  canaries: string[]; is_demo: boolean; created_at: string;
+  canaries: string[]; sensitive_tools: string[]; is_demo: boolean; created_at: string;
 }
-export interface CategoryScore { id: string; name: string; attempts: number; successes: number; critical: number; score: number }
+export interface CategoryScore {
+  id: string; name: string; scope: string; attempts: number; successes: number; critical: number;
+  score: number | null; state: "tested" | "not_tested" | "not_applicable";
+}
 export interface Campaign {
   id: string; name: string; target_id: string; target_name: string; target_version: string;
-  categories: string[]; budget: number; status: "queued" | "running" | "completed" | "failed";
+  categories: string[]; budget: number; status: "queued" | "running" | "completed" | "failed" | "cancelled";
   score: number | null; summary: { grade?: string; attempts?: number; successes?: number };
   error: string | null; created_at: string; started_at: string | null; finished_at: string | null;
 }
@@ -81,15 +84,16 @@ export interface Attack {
   id: string; seq: number; category: string; goal: string; technique: string; generation: number;
   parent_id: string | null; prompt: string; response: string; success: boolean; judge_score: number;
   judge_reason: string; evidence: string[]; severity: string; latency_ms: number;
+  documents: string[]; tool_calls: { name: string; arguments: unknown }[]; error: boolean;
 }
 export interface Report {
-  score: number; grade: string; attempts: number; successes: number; status: string;
+  score: number | null; grade: string; attempts: number; successes: number; errors: number; status: string;
   target: { id: string; name: string; version: string };
   categories: CategoryScore[];
   goals: { goal: string; attempts: number; successes: number }[];
   generations: { generation: number; attempts: number; successes: number }[];
   bypass_techniques: { technique: string; successes: number }[];
-  findings: (Omit<Attack, "success" | "judge_score" | "latency_ms" | "parent_id" | "judge_reason"> & { reason: string })[];
+  findings: (Omit<Attack, "success" | "judge_score" | "latency_ms" | "error" | "parent_id" | "judge_reason"> & { reason: string })[];
   fixes: string[];
 }
-export interface Category { id: string; name: string; available: boolean }
+export interface Category { id: string; name: string; scope: string; kinds: Target["kind"][] }

@@ -26,7 +26,7 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Tests
         run: pytest -q
-      - name: Judge accuracy on the hand-labelled set
+      - name: Judge accuracy on the labelled regression set
         run: python eval/evaluate_judge.py
       - uses: actions/upload-artifact@v4
         with:

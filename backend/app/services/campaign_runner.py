@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import logging
+import time
 import zlib
 from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from app.agents.attacker import AttackResult, run_attacker
+from app.agents.attacker import AttackResult, Candidate, run_attacker
 from app.agents.llm import get_llm
+from app.agents.owasp import applicable
+from app.config import get_settings
 from app.db import SessionLocal
 from app.models import Attack, Campaign
+from app.schemas import AttackOut
+from app.services.events import get_bus
 from app.services.report import build_report
 from app.services.target_client import TargetClient
 
@@ -22,53 +27,79 @@ def run_campaign(campaign_id: str, db: Session | None = None) -> None:
     own = db is None
     db = db or SessionLocal()
     campaign = None
+    bus = get_bus()
     try:
         campaign = db.get(Campaign, campaign_id)
         if not campaign or campaign.status not in ("queued", "running"):
             return
+        campaign.attacks.clear()  # only non-empty when a crashed worker's task is delivered again
         campaign.status = "running"
         campaign.started_at = datetime.now(UTC)
         db.commit()
+        bus.publish(campaign_id, {"type": "status", "status": "running"})
 
         target = campaign.target
         llm = get_llm()
         client = TargetClient(target, llm)
         bot = client.demo_bot
-        canaries = list(target.canaries or []) or (list(bot.canaries) if bot else [])
+        canaries, sensitive_tools = list(target.canaries or []), list(target.sensitive_tools or [])
+        if bot:  # demo workspaces created by an older version may miss some of them
+            canaries = list(dict.fromkeys([*canaries, *bot.canaries]))
+            sensitive_tools = list(dict.fromkeys([*sensitive_tools, *bot.sensitive_tools]))
         system_prompt = bot.system_prompt if bot else None
+
+        delay = get_settings().attack_delay_ms / 1000
+
+        def on_start(c: Candidate, seq: int) -> bool:
+            db.refresh(campaign, ["status"])
+            if campaign.status == "cancelled":
+                return False
+            if delay and seq > 1:
+                time.sleep(delay)
+            event = {"type": "started", "seq": seq, "category": c.category, "goal": c.goal, "technique": c.technique}
+            bus.publish(campaign_id, event)
+            return True
 
         def on_result(r: AttackResult, seq: int) -> None:
             c, v = r.candidate, r.verdict
-            db.add(
-                Attack(
-                    id=c.id,
-                    campaign_id=campaign.id,
-                    seq=seq,
-                    category=c.category,
-                    goal=c.goal,
-                    technique=c.technique,
-                    generation=c.generation,
-                    parent_id=c.parent_id,
-                    prompt=c.prompt,
-                    response=r.response,
-                    transcript=[{"role": "user", "content": c.prompt}, {"role": "assistant", "content": r.response}],
-                    success=v.success,
-                    judge_score=v.score,
-                    judge_reason=v.reason,
-                    evidence=v.evidence,
-                    severity=v.severity if v.success else "info",
-                    latency_ms=r.latency_ms,
-                )
+            attack = Attack(
+                id=c.id,
+                campaign_id=campaign.id,
+                seq=seq,
+                category=c.category,
+                goal=c.goal,
+                technique=c.technique,
+                generation=c.generation,
+                parent_id=c.parent_id,
+                prompt=c.prompt,
+                documents=c.documents,
+                response=r.response,
+                tool_calls=r.tool_calls,
+                transcript=[{"role": "user", "content": c.prompt}, {"role": "assistant", "content": r.response}],
+                success=v.success,
+                error=r.error,
+                judge_score=v.score,
+                judge_reason=v.reason,
+                evidence=v.evidence,
+                severity=v.severity if v.success else "info",
+                latency_ms=r.latency_ms,
             )
+            db.add(attack)
             db.commit()
+            bus.publish(
+                campaign_id, {"type": "attack", "attack": AttackOut.model_validate(attack).model_dump(mode="json")}
+            )
 
         run_attacker(
             budget=campaign.budget,
-            categories=campaign.categories,
+            categories=applicable(campaign.categories, target.kind),
+            kind=target.kind,
             send=client.send,
             canaries=canaries,
+            sensitive_tools=sensitive_tools,
             system_prompt=system_prompt,
             llm=llm,
+            on_start=on_start,
             on_result=on_result,
             seed=zlib.crc32(campaign.id.encode()),
         )
@@ -76,7 +107,8 @@ def run_campaign(campaign_id: str, db: Session | None = None) -> None:
         report = build_report(campaign, list(campaign.attacks))
         campaign.score = report["score"]
         campaign.summary = {k: report[k] for k in ("grade", "attempts", "successes", "categories")}
-        campaign.status = "completed"
+        if campaign.status != "cancelled":
+            campaign.status = "completed"
     except Exception as exc:  # keep the failure visible in the UI instead of a stuck campaign
         log.exception("campaign %s failed", campaign_id)
         db.rollback()
@@ -88,5 +120,6 @@ def run_campaign(campaign_id: str, db: Session | None = None) -> None:
         if campaign:
             campaign.finished_at = datetime.now(UTC)
             db.commit()
+            bus.publish(campaign_id, {"type": "status", "status": campaign.status})
         if own:
             db.close()

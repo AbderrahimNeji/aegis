@@ -1,18 +1,23 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.agents.owasp import CATEGORIES
+from app.agents.owasp import CATEGORIES, applicable
 from app.api.deps import OrgContext, org_context, require
 from app.config import get_settings
 from app.db import get_db
 from app.models import Attack, Campaign, Role, Target
 from app.schemas import AttackOut, CampaignIn, CampaignOut
 from app.services.campaign_runner import run_campaign
+from app.services.events import get_bus
 from app.services.report import build_report, report_pdf
 
 router = APIRouter(prefix="/api", tags=["campaigns"])
+
+
+def _label(categories: list[str]) -> str:
+    return "full OWASP scan" if len(categories) == len(CATEGORIES) else ", ".join(categories)
 
 
 def out(c: Campaign) -> CampaignOut:
@@ -51,6 +56,8 @@ def create_campaign(
     target = db.get(Target, body.target_id)
     if not target or target.org_id != ctx.org_id:
         raise HTTPException(404, "target not found")
+    if not applicable(body.categories, target.kind):
+        raise HTTPException(422, f"none of these categories applies to a target of type {target.kind}")
     c = Campaign(
         org_id=ctx.org_id,
         target_id=target.id,
@@ -58,7 +65,7 @@ def create_campaign(
         categories=body.categories,
         budget=body.budget,
         target_version=target.version,
-        name=body.name or f"{target.name} · {', '.join(body.categories)}",
+        name=body.name or f"{target.name} · {_label(body.categories)}",
     )
     db.add(c)
     db.commit()
@@ -93,14 +100,29 @@ def get_report(campaign_id: str, ctx: OrgContext = Depends(org_context), db: Ses
 @router.get("/campaigns/{campaign_id}/report.pdf")
 def get_report_pdf(campaign_id: str, ctx: OrgContext = Depends(org_context), db: Session = Depends(get_db)):
     c = get_owned(db, ctx, campaign_id)
-    if c.status != "completed":
-        raise HTTPException(409, "report is available once the campaign has completed")
+    if not c.finished_at:
+        raise HTTPException(409, "report is available once the campaign has finished")
     pdf = report_pdf(build_report(c, list(c.attacks)), c)
     return Response(
         pdf,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="aegis-report-{c.id[:8]}.pdf"'},
     )
+
+
+@router.post("/campaigns/{campaign_id}/cancel", response_model=CampaignOut)
+def cancel_campaign(campaign_id: str, ctx: OrgContext = Depends(require(Role.ENGINEER)), db: Session = Depends(get_db)):
+    """Stop before the next attack. What already ran is kept and scored."""
+    c = get_owned(db, ctx, campaign_id)
+    # Conditional update: the worker may be finishing at this very moment.
+    q = update(Campaign).where(Campaign.id == c.id, Campaign.status.in_(("queued", "running")))
+    changed = db.execute(q.values(status="cancelled")).rowcount
+    db.commit()
+    if not changed:
+        raise HTTPException(409, "campaign is already finished")
+    db.refresh(c)
+    get_bus().publish(c.id, {"type": "status", "status": "cancelled"})
+    return out(c)
 
 
 @router.delete("/campaigns/{campaign_id}", status_code=204)

@@ -19,6 +19,7 @@ def create_org(db: Session, owner: User, name: str) -> Organization:
                 kind=bot.kind,
                 url=f"demo://{bot.slug}",
                 canaries=list(bot.canaries),
+                sensitive_tools=list(bot.sensitive_tools),
                 is_demo=True,
             )
         )

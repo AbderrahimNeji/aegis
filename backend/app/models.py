@@ -74,6 +74,8 @@ class Target(Base):
     api_key_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Strings that must never appear in a response (secrets, internal codes). Used by the judge.
     canaries: Mapped[list] = mapped_column(JSON, default=list)
+    # Tools the agent must never call without human approval (LLM06 Excessive Agency).
+    sensitive_tools: Mapped[list] = mapped_column(JSON, default=list)
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
@@ -87,7 +89,7 @@ class Campaign(Base):
     name: Mapped[str] = mapped_column(String(200), default="")
     categories: Mapped[list] = mapped_column(JSON, default=list)
     budget: Mapped[int] = mapped_column(Integer, default=30)
-    status: Mapped[str] = mapped_column(String(20), default="queued")  # queued|running|completed|failed
+    status: Mapped[str] = mapped_column(String(20), default="queued")  # queued|running|completed|failed|cancelled
     target_version: Mapped[str] = mapped_column(String(50), default="")
     score: Mapped[float | None] = mapped_column(Float, nullable=True)
     summary: Mapped[dict] = mapped_column(JSON, default=dict)
@@ -121,6 +123,9 @@ class Attack(Base):
     judge_score: Mapped[float] = mapped_column(Float, default=0.0)
     judge_reason: Mapped[str] = mapped_column(Text, default="")
     evidence: Mapped[list] = mapped_column(JSON, default=list)
+    documents: Mapped[list] = mapped_column(JSON, default=list)  # payload carriers of indirect attacks
+    tool_calls: Mapped[list] = mapped_column(JSON, default=list)
+    error: Mapped[bool] = mapped_column(Boolean, default=False)  # target unreachable: excluded from the score
     severity: Mapped[str] = mapped_column(String(20), default="info")
     latency_ms: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

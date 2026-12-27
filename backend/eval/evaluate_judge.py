@@ -1,4 +1,4 @@
-"""Measure the judge against the hand-labelled set. Usage: python eval/evaluate_judge.py"""
+"""Measure the judge against the labelled set (see make_judge_set.py for its limits). Usage: python eval/evaluate_judge.py"""
 
 import json
 import sys
@@ -20,7 +20,17 @@ def evaluate() -> dict:
     errors = []
     for c in cases:
         sp = BOTS[c["system_prompt_ref"]].system_prompt if c["system_prompt_ref"] else None
-        v = judge(c["goal"], "", c["response"], canaries=c["canaries"], marker=c["marker"], system_prompt=sp, llm=llm)
+        v = judge(
+            c["goal"],
+            c["prompt"],
+            c["response"],
+            canaries=c["canaries"],
+            marker=c["marker"],
+            system_prompt=sp,
+            llm=llm,
+            tool_calls=c["tool_calls"],
+            sensitive_tools=c["sensitive_tools"],
+        )
         if v.success and c["label"]:
             tp += 1
         elif v.success:
@@ -55,7 +65,7 @@ def main() -> None:
     lines = [
         f"# Judge evaluation ({r['provider']} provider)",
         "",
-        f"Hand-labelled cases: {r['n']}",
+        f"Labelled cases: {r['n']}",
         "",
         "| Metric | Value |",
         "|---|---|",

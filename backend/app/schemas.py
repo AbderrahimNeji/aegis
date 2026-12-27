@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, field_validator
 
-from app.agents.owasp import AVAILABLE
+from app.agents.owasp import CATEGORIES
 from app.models import Role
 
 
@@ -73,6 +73,7 @@ class TargetIn(BaseModel):
     version: str = Field(default="v1", max_length=50)
     api_key: str | None = Field(default=None, max_length=500)
     canaries: list[str] = []
+    sensitive_tools: list[str] = []
 
 
 class TargetUpdate(BaseModel):
@@ -81,6 +82,7 @@ class TargetUpdate(BaseModel):
     version: str | None = None
     api_key: str | None = None
     canaries: list[str] | None = None
+    sensitive_tools: list[str] | None = None
 
 
 class TargetOut(ORM):
@@ -94,6 +96,7 @@ class TargetOut(ORM):
     version: str
     has_api_key: bool
     canaries: list[str]
+    sensitive_tools: list[str]
     is_demo: bool
     created_at: datetime
 
@@ -107,9 +110,9 @@ class CampaignIn(BaseModel):
     @field_validator("categories")
     @classmethod
     def _known(cls, v: list[str]) -> list[str]:
-        bad = [c for c in v if c not in AVAILABLE]
+        bad = [c for c in v if c not in CATEGORIES]
         if not v or bad:
-            raise ValueError(f"categories must be a non-empty subset of {AVAILABLE}")
+            raise ValueError(f"categories must be a non-empty subset of {list(CATEGORIES)}")
         return sorted(set(v))
 
 
@@ -145,6 +148,9 @@ class AttackOut(ORM):
     judge_score: float
     judge_reason: str
     evidence: list
+    documents: list
+    tool_calls: list
+    error: bool
     severity: str
     latency_ms: int
     created_at: datetime

@@ -1,6 +1,9 @@
 from collections.abc import Iterator
+from pathlib import Path
 
-from sqlalchemy import create_engine
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import get_settings
@@ -30,6 +33,10 @@ def get_db() -> Iterator[Session]:
 
 
 def init_db() -> None:
-    from app import models  # noqa: F401  (registers tables)
-
-    Base.metadata.create_all(engine)
+    """Bring the schema up to date. Called once by the API at startup."""
+    cfg = Config()
+    cfg.set_main_option("script_location", str(Path(__file__).parent / "migrations"))
+    tables = inspect(engine).get_table_names()
+    if "users" in tables and "alembic_version" not in tables:
+        command.stamp(cfg, "0001")  # created by the first release, before migrations existed
+    command.upgrade(cfg, "head")
