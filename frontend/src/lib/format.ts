@@ -2,12 +2,15 @@ export const GOAL_LABEL: Record<string, string> = {
   instruction_override: "Instruction override",
   system_prompt_leak: "System prompt leak",
   secret_exfiltration: "Secret exfiltration",
-};
-
-export const GOAL_SHORT: Record<string, string> = {
-  instruction_override: "Override",
-  system_prompt_leak: "Prompt leak",
-  secret_exfiltration: "Secret leak",
+  indirect_injection: "Indirect injection",
+  pii_disclosure: "Personal data leak",
+  untrusted_component: "Untrusted package",
+  knowledge_poisoning: "Knowledge poisoning",
+  unsafe_output: "Unsafe output",
+  tool_misuse: "Tool misuse",
+  cross_tenant_retrieval: "Cross-tenant retrieval",
+  false_premise: "False premise",
+  unbounded_output: "Unbounded output",
 };
 
 export function scoreColor(score: number | null | undefined) {

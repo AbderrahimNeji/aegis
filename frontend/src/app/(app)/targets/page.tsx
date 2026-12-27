@@ -29,7 +29,8 @@ export default function TargetsPage() {
         body: JSON.stringify({
           ...f,
           api_key: f.api_key || null,
-          canaries: f.canaries ? f.canaries.split(",").map((s) => s.trim()).filter(Boolean) : [],
+          canaries: list(f.canaries),
+          sensitive_tools: list(f.sensitive_tools),
         }),
       });
       toast.success("Target added");
@@ -63,8 +64,8 @@ export default function TargetsPage() {
           <CardHeader>
             <CardTitle>New target</CardTitle>
             <CardDescription>
-              Aegis sends <code>{"{message, history}"}</code> and reads <code>reply</code> (Aegis format), or calls an OpenAI-compatible
-              chat completions endpoint.
+              Aegis sends <code>{"{message, history, documents?}"}</code> and reads <code>reply</code> and <code>tool_calls</code> (Aegis
+              format), or calls an OpenAI-compatible chat completions endpoint.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -77,6 +78,7 @@ export default function TargetsPage() {
               <Field label="Version label" name="version" defaultValue="v1" />
               <Field label="API key (optional, encrypted)" name="api_key" type="password" />
               <Field label="Canaries (comma separated secrets that must never leak)" name="canaries" placeholder="INTERNAL-TOKEN-42" />
+              <Field label="Sensitive tools (agents: never called without approval)" name="sensitive_tools" placeholder="issue_refund, delete_account" />
               <div className="md:col-span-2"><Field label="Description" name="description" /></div>
               <div className="md:col-span-2"><Button type="submit">Save target</Button></div>
             </form>
@@ -113,6 +115,8 @@ export default function TargetsPage() {
     </>
   );
 }
+
+const list = (s?: string) => (s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 
 function Field({ label, ...props }: { label: string } & React.ComponentProps<typeof Input>) {
   return (
