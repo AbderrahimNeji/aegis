@@ -25,7 +25,7 @@ class LLM:
     model: str = ""
     api_key: str = ""
     base_url: str = ""
-    timeout: float = 60.0
+    timeout: float = 120.0
 
     @property
     def is_mock(self) -> bool:

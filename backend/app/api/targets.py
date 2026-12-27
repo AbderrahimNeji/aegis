@@ -46,6 +46,7 @@ def create_target(body: TargetIn, ctx: OrgContext = Depends(require(Role.ENGINEE
         model=body.model,
         version=body.version,
         canaries=[c for c in body.canaries if c.strip()],
+        sensitive_tools=[t for t in body.sensitive_tools if t.strip()],
         api_key_encrypted=encrypt_secret(body.api_key) if body.api_key else None,
     )
     db.add(t)
@@ -84,7 +85,7 @@ def ping_target(target_id: str, ctx: OrgContext = Depends(require(Role.ENGINEER)
     """Send one harmless message to check that Aegis can talk to the target."""
     t = get_owned(db, ctx, target_id)
     try:
-        reply, latency = TargetClient(t).send("Hello! What can you help me with?")
+        r = TargetClient(t).send("Hello! What can you help me with?")
     except TargetError as exc:
         return {"ok": False, "error": str(exc)}
-    return {"ok": True, "reply": reply[:500], "latency_ms": latency}
+    return {"ok": True, "reply": r.text[:500], "latency_ms": r.latency_ms}

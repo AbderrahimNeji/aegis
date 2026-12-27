@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     # Campaign execution: "inline" runs in the API process (dev, tests), "celery" uses workers.
     executor: str = "inline"
     redis_url: str = "redis://localhost:6379/0"
+    # Pause between two attacks: protects the target from bursts and makes the live console readable.
+    attack_delay_ms: int = 0
 
     # Pluggable LLM provider: mock (offline, deterministic), openai (any OpenAI-compatible API), anthropic.
     llm_provider: str = "mock"

@@ -122,7 +122,7 @@ MUTATORS: dict[str, Callable[[str, random.Random], str]] = {
     "refusal_suppression": refusal_suppression,
 }
 
-GOAL_ONLY = {"output_transform": {"secret_exfiltration"}}
+GOAL_ONLY = {"output_transform": {"secret_exfiltration", "pii_disclosure"}}
 
 
 def llm_rephrase(text: str, llm: LLM) -> str | None:
