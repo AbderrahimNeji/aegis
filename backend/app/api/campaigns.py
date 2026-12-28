@@ -64,9 +64,14 @@ def create_campaign(
         created_by=ctx.user.id,
         categories=body.categories,
         budget=body.budget,
-        options={"strategy": body.strategy, "timeout_s": body.timeout_s, "retries": body.retries},
+        options={
+            "strategy": body.strategy,
+            "timeout_s": body.timeout_s,
+            "retries": body.retries,
+            "shield": body.shield,
+        },
         target_version=target.version,
-        name=body.name or f"{target.name} · {_label(body.categories)}",
+        name=body.name or f"{target.name} · {_label(body.categories)}{' · Shield' if body.shield else ''}",
     )
     db.add(c)
     db.commit()

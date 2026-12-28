@@ -6,6 +6,7 @@ os.environ["AEGIS_DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["AEGIS_LLM_PROVIDER"] = "mock"
 os.environ["AEGIS_EXECUTOR"] = "inline"
 os.environ["AEGIS_SECRET_KEY"] = "test-secret"
+os.environ["AEGIS_SHIELD_MODEL_DIR"] = f"{_tmp}/no-model"  # rules only: CI has no trained model
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

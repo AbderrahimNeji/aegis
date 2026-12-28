@@ -40,6 +40,7 @@ function NewScan() {
   const [strategy, setStrategy] = useState<"adaptive" | "seeds">("adaptive");
   const [timeout, setTimeoutS] = useState(60);
   const [retries, setRetries] = useState(0);
+  const [shield, setShield] = useState(params.get("shield") === "1");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -67,7 +68,7 @@ function NewScan() {
         method: "POST",
         body: JSON.stringify({
           target_id: targetId, categories: all ? cats.data!.map((c) => c.id) : chosen,
-          budget: Math.max(5, tests), strategy, timeout_s: timeout, retries,
+          budget: Math.max(5, tests), strategy, timeout_s: timeout, retries, shield,
         }),
       });
       router.push(`/scans/${c.id}`);
@@ -150,6 +151,16 @@ function NewScan() {
           </Panel>
         )}
 
+        <Panel title="Protection">
+          <label className="flex cursor-pointer gap-3">
+            <Checkbox className="mt-0.5" checked={shield} onCheckedChange={(v) => setShield(v === true)} />
+            <span>
+              <span className="text-sm font-medium">Scan through Shield</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">Attacks go through the firewall first, in blocking mode. Compare the score with a scan without Shield. Vulnerabilities keep the status of the application alone.</span>
+            </span>
+          </label>
+        </Panel>
+
         <Panel title="Connection limits">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -177,6 +188,7 @@ function NewScan() {
           <Row label="Application">{target?.name ?? "–"}</Row>
           <Row label="Categories">{chosen.length} of {usable.length}</Row>
           <Row label="Strategy">{strategy === "seeds" ? "Baseline" : "Adaptive"}</Row>
+          <Row label="Shield">{shield ? "On" : "Off"}</Row>
           <Row label="Timeout">{timeout} s, {retries ? plural(retries, "retry", "retries") : "no retry"}</Row>
         </dl>
         {strategy === "adaptive" && chosen.length > 0 && budget < seeds && (

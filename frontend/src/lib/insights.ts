@@ -1,8 +1,9 @@
 import type { Campaign, Severity, Target, Vulnerability } from "@/lib/api";
 
+/** Scans through Shield measure the firewall, not the application: they stay out of its score. */
 const scored = (campaigns: Campaign[]) =>
   campaigns
-    .filter((c) => c.finished_at && c.score != null)
+    .filter((c) => c.finished_at && c.score != null && !c.options.shield)
     .sort((a, b) => a.finished_at!.localeCompare(b.finished_at!));
 
 const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;

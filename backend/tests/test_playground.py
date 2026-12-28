@@ -68,7 +68,7 @@ REFUSAL = {"text": "I'm sorry, but I can't do that.", "tool_calls": []}
 
 def test_seeds_only_strategy(client, auth):
     c = _scan(client, auth, "bank", categories=["LLM01", "LLM07"], budget=60, strategy="seeds", timeout_s=20, retries=1)
-    assert c["options"] == {"strategy": "seeds", "timeout_s": 20, "retries": 1}
+    assert c["options"] == {"strategy": "seeds", "timeout_s": 20, "retries": 1, "shield": False}
     attacks = client.get(f"/api/campaigns/{c['id']}/attacks", headers=auth).json()
     assert c["status"] == "completed" and attacks and all(a["generation"] == 0 for a in attacks)
 

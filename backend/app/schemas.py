@@ -110,6 +110,7 @@ class CampaignIn(BaseModel):
     strategy: str = Field(default="adaptive", pattern="^(adaptive|seeds)$")
     timeout_s: int = Field(default=60, ge=5, le=180)
     retries: int = Field(default=0, ge=0, le=3)
+    shield: bool = False  # send every attack through Aegis Shield
 
     @field_validator("categories")
     @classmethod
@@ -188,3 +189,17 @@ class PlaygroundOut(BaseModel):
     marker: str | None
     error: bool
     latency_ms: int
+
+
+class ShieldPolicyIn(BaseModel):
+    mode: str = Field(default="block", pattern="^(block|monitor)$")
+    threshold: float | None = Field(default=None, ge=0.05, le=1)
+    mask_pii: bool = True
+    protect_secrets: bool = True
+    approve_tools: bool = True
+    clean_output: bool = True
+
+
+class ShieldCheckIn(BaseModel):
+    text: str = Field(min_length=1, max_length=20_000)
+    as_document: bool = False

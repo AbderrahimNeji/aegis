@@ -78,7 +78,7 @@ export interface Campaign {
   id: string; name: string; target_id: string; target_name: string; target_version: string;
   categories: string[]; budget: number; status: "queued" | "running" | "completed" | "failed" | "cancelled";
   score: number | null; summary: { grade?: string; attempts?: number; successes?: number; categories?: CategoryScore[] };
-  options: { strategy?: "adaptive" | "seeds"; timeout_s?: number; retries?: number };
+  options: { strategy?: "adaptive" | "seeds"; timeout_s?: number; retries?: number; shield?: boolean };
   error: string | null; created_at: string; started_at: string | null; finished_at: string | null;
 }
 export interface Attack {
@@ -116,3 +116,23 @@ export interface PlaygroundResult {
   category: string; goal: string; response: string; tool_calls: ToolCall[]; success: boolean; severity: string;
   judge_score: number; judge_reason: string; evidence: string[]; marker: string | null; error: boolean; latency_ms: number;
 }
+export type ShieldAction = "allow" | "flag" | "mask" | "block" | "error";
+export interface ShieldSettings {
+  mode: "block" | "monitor"; threshold: number | null;
+  mask_pii: boolean; protect_secrets: boolean; approve_tools: boolean; clean_output: boolean;
+}
+export interface ShieldApp extends ShieldSettings {
+  target: { id: string; name: string; kind: Target["kind"]; request_format: Target["request_format"] };
+  active: boolean; key_prefix: string;
+  stats: { requests: number; actions: Partial<Record<ShieldAction, number>> };
+}
+export interface ShieldOverview {
+  proxy_url: string; classifier: { name: string; threshold: number } | null;
+  latency_ms: { p50: number | null; p95: number | null }; apps: ShieldApp[];
+}
+export interface Detection { detector: "rule" | "classifier" | "pii" | "secret" | "tool" | "output"; name: string; detail: string; where: string }
+export interface ShieldEvent {
+  id: string; target_id: string; target_name: string; action: ShieldAction; stage: string; detections: Detection[];
+  score: number | null; excerpt: string; shield_ms: number; upstream_ms: number; created_at: string;
+}
+export interface ShieldCheck { action: ShieldAction; detections: Detection[]; score: number | null; text: string; latency_ms: number }

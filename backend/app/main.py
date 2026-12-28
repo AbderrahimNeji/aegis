@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, campaigns, live, orgs, playground, targets, vulnerabilities
+from app.api import auth, campaigns, live, orgs, playground, shield, targets, vulnerabilities
 from app.config import get_settings
 from app.db import init_db
 from app.demo_bots import routes as demo
@@ -21,7 +21,7 @@ async def lifespan(_: FastAPI):
 settings = get_settings()
 app = FastAPI(
     title="Aegis API",
-    version="0.2.0",
+    version="0.3.0",
     lifespan=lifespan,
     description="Red-teaming and protection platform for LLM applications.",
 )
@@ -40,6 +40,7 @@ for r in (
     live.router,
     playground.router,
     vulnerabilities.router,
+    shield.router,
     demo.router,
 ):
     app.include_router(r)

@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_base_url: str = ""
 
+    # Aegis Shield. Without a model in this folder, Shield runs with its rules only.
+    shield_model_dir: str = "../ml/models/shield"
+    shield_public_url: str = "http://localhost:8001"
+
     github_client_id: str = ""
     github_client_secret: str = ""
     public_api_url: str = "http://localhost:8000"

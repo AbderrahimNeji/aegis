@@ -36,6 +36,7 @@ def list_vulnerabilities(ctx: OrgContext = Depends(org_context), db: Session = D
             Attack.created_at,
             Attack.campaign_id,
             Campaign.target_id,
+            Campaign.options,
         )
         .join(Campaign, Attack.campaign_id == Campaign.id)
         .where(Campaign.org_id == ctx.org_id, Campaign.finished_at.is_not(None), Attack.error.is_(False))
@@ -43,6 +44,8 @@ def list_vulnerabilities(ctx: OrgContext = Depends(org_context), db: Session = D
     ).all()
     groups = defaultdict(list)
     for r in rows:
+        if (r.options or {}).get("shield"):
+            continue  # blocked by Shield does not mean fixed in the application
         groups[(r.target_id, r.goal)].append(r)
 
     targets = {t.id: t for t in db.scalars(select(Target).where(Target.org_id == ctx.org_id))}

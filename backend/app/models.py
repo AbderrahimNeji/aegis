@@ -80,6 +80,42 @@ class Target(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class ShieldPolicy(Base):
+    """Shield settings of one target, and the key its application uses to call the proxy."""
+
+    __tablename__ = "shield_policies"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
+    target_id: Mapped[str] = mapped_column(ForeignKey("targets.id", ondelete="CASCADE"), unique=True)
+    # Only a hash is stored: the key is shown once, when it is created.
+    key_hash: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    key_prefix: Mapped[str] = mapped_column(String(20), default="")
+    mode: Mapped[str] = mapped_column(String(10), default="block")  # block | monitor
+    threshold: Mapped[float | None] = mapped_column(Float, nullable=True)
+    mask_pii: Mapped[bool] = mapped_column(Boolean, default=True)
+    protect_secrets: Mapped[bool] = mapped_column(Boolean, default=True)
+    approve_tools: Mapped[bool] = mapped_column(Boolean, default=True)
+    clean_output: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    target: Mapped[Target] = relationship()
+
+
+class ShieldEvent(Base):
+    """One request that went through the proxy. Its text is kept only when something was detected."""
+
+    __tablename__ = "shield_events"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
+    target_id: Mapped[str] = mapped_column(ForeignKey("targets.id", ondelete="CASCADE"), index=True)
+    action: Mapped[str] = mapped_column(String(10))  # allow | flag | mask | block | error
+    stage: Mapped[str] = mapped_column(String(10), default="")  # input | output, when something was detected
+    detections: Mapped[list] = mapped_column(JSON, default=list)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    excerpt: Mapped[str] = mapped_column(Text, default="")
+    shield_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    upstream_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+
 class Campaign(Base):
     __tablename__ = "campaigns"
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
