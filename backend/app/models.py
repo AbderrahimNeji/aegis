@@ -58,6 +58,22 @@ class Membership(Base):
     org: Mapped[Organization] = relationship(back_populates="memberships")
 
 
+class ApiKey(Base):
+    """Acts on one workspace with a limited role, for CI jobs. Only a hash of the key is stored."""
+
+    __tablename__ = "api_keys"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
+    org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    role: Mapped[str] = mapped_column(String(20), default=Role.ENGINEER)  # engineer | viewer
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    prefix: Mapped[str] = mapped_column(String(20))
+    created_by: Mapped[str] = mapped_column(String(320), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class Target(Base):
     """An LLM application endpoint under test."""
 
@@ -125,7 +141,7 @@ class Campaign(Base):
     name: Mapped[str] = mapped_column(String(200), default="")
     categories: Mapped[list] = mapped_column(JSON, default=list)
     budget: Mapped[int] = mapped_column(Integer, default=30)
-    options: Mapped[dict] = mapped_column(JSON, default=dict)  # strategy, timeout_s, retries
+    options: Mapped[dict] = mapped_column(JSON, default=dict)  # strategy, timeout_s, retries, shield, ref, commit
     status: Mapped[str] = mapped_column(String(20), default="queued")  # queued|running|completed|failed|cancelled
     target_version: Mapped[str] = mapped_column(String(50), default="")
     score: Mapped[float | None] = mapped_column(Float, nullable=True)

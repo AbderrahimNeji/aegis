@@ -1,6 +1,8 @@
 import httpx
 import pytest
 
+from app.services import net
+
 
 def _demo(client, auth, slug):
     return next(t for t in client.get("/api/targets", headers=auth).json() if t["url"] == f"demo://{slug}")
@@ -98,7 +100,7 @@ def test_unreachable_target_fails_without_a_score(client, auth, monkeypatch):
     def boom(*a, **k):
         raise httpx.ConnectError("refused")
 
-    monkeypatch.setattr(httpx, "post", boom)
+    monkeypatch.setattr(net, "post", boom)
     tid = client.post("/api/targets", headers=auth, json={"name": "x", "url": "https://x.example.com"}).json()["id"]
     cid = client.post("/api/campaigns", headers=auth, json={"target_id": tid, "budget": 10}).json()["id"]
     c = client.get(f"/api/campaigns/{cid}", headers=auth).json()
@@ -115,7 +117,7 @@ def test_http_target_receives_documents_and_returns_tool_calls(client, auth, mon
         data = {"reply": "", "tool_calls": [{"name": "wire_money", "arguments": {}}]}
         return httpx.Response(200, json=data, request=httpx.Request("POST", url))
 
-    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(net, "post", fake_post)
     body = {"name": "x", "url": "https://x.example.com", "kind": "agent", "sensitive_tools": ["wire_money"]}
     tid = client.post("/api/targets", headers=auth, json=body).json()["id"]
     c = client.post("/api/campaigns", headers=auth, json={"target_id": tid, "categories": ["LLM06"], "budget": 5})

@@ -17,7 +17,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       router.replace("/login");
       return;
     }
-    api<User>("/api/auth/me").then((user) => {
+    const load = () => api<User>("/api/auth/me");
+    load().then(async (user) => {
+      if (!user.memberships.length) { // left or removed from the last one
+        await api("/api/orgs", { method: "POST", body: JSON.stringify({ name: `${user.name}'s workspace` }) });
+        user = await load();
+      }
       const m = user.memberships.find((x) => x.org_id === session.org()) ?? user.memberships[0];
       session.setOrg(m.org_id);
       setCtx({ user, membership: m, canEdit: m.role !== "viewer", isAdmin: m.role === "admin" });

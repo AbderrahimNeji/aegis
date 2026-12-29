@@ -2,6 +2,7 @@ import httpx
 import pytest
 
 from app.models import Target
+from app.services import net
 from app.services.target_client import TargetClient, TargetError
 from tests.conftest import signup
 
@@ -83,7 +84,7 @@ def test_retries_only_temporary_errors(monkeypatch, codes, retries, ok):
         calls.append(kw["timeout"])
         return httpx.Response(codes[len(calls) - 1], json={"reply": "hi"}, request=httpx.Request("POST", url))
 
-    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr(net, "post", post)
     monkeypatch.setattr("time.sleep", lambda _: None)
     target = Target(url="https://bot.example/chat", request_format="aegis", canaries=[], sensitive_tools=[])
     client = TargetClient(target, timeout=7, retries=retries)

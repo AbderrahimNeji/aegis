@@ -7,7 +7,9 @@ security score mapped to the [OWASP Top 10 for LLM Applications](https://genai.o
 
 ![CI](https://github.com/AbderrahimNeji/aegis/actions/workflows/ci.yml/badge.svg)
 
-![Security overview of the demo workspace](docs/overview.jpg)
+![Demo: a scan, its findings, then the same scan through Shield](docs/demo.gif)
+
+[Full-size video](docs/demo.mp4) (54 s). The bots shown are the simulated demo bots, not a real product.
 
 > Defensive security tool: only test applications you own or are authorised to test. The repository ships three
 > intentionally vulnerable demo bots so it works without any configuration.
@@ -15,7 +17,7 @@ security score mapped to the [OWASP Top 10 for LLM Applications](https://genai.o
 ## What it does
 
 - **Accounts and organizations**: email/password and GitHub OAuth, JWT, **Admin / Engineer / Viewer** roles enforced by
-  the API.
+  the API, and API keys with a limited role for CI.
 - **Applications**: any LLM endpoint, either `{message, documents?} -> {reply, tool_calls?}` or OpenAI-compatible chat
   completions. API keys are **encrypted at rest**. You declare *canaries* (secrets that must never appear in an answer)
   and *sensitive tools* (that an agent must never call without approval).
@@ -39,7 +41,11 @@ security score mapped to the [OWASP Top 10 for LLM Applications](https://genai.o
   are checked for secrets, active HTML and sensitive tool calls. Block or monitor mode, one key and one policy per
   application. Text is logged only when something was detected, with personal data masked. A scan can go through Shield to
   compare the score with and without it.
+- **CI gate**: a GitHub Action scans your application and fails the build when its score is too low, or drops compared with
+  the main branch.
 - **Report**: global and per-category score, bypass techniques, suggested fixes, full transcripts, PDF and JSON export, history.
+
+![Security overview of the demo workspace](docs/overview.jpg)
 
 ![A scan in progress](docs/live-scan.jpg)
 
@@ -74,6 +80,41 @@ Three intentionally vulnerable bots (fictional companies, fake data): **NovaBank
 **PeopleDesk HR** (RAG, no filter, no tenant isolation) and **ShopMate** (agent with tools, broad keyword blocklist and
 exact-match output filter). In the default offline mode they are rule-based simulations, which makes tests and demos
 reproducible but says nothing about real models. With a real provider, the same filters wrap a real LLM.
+
+## Fail the build when security drops
+
+Create an API key in **Settings**, save it as the repository secret `AEGIS_API_KEY`, and add this job:
+
+```yaml
+name: LLM security
+on:
+  pull_request:
+  push: { branches: [main] }
+
+jobs:
+  aegis:
+    runs-on: ubuntu-latest
+    steps:
+      # deploy the version to test first, then:
+      - uses: AbderrahimNeji/aegis@main
+        with:
+          api-url: https://aegis.example.com
+          api-key: ${{ secrets.AEGIS_API_KEY }}
+          application: My chatbot        # its name in Aegis
+          min-score: 70                  # fail below this score
+          max-drop: 5                    # fail if it loses more than 5 points against the last scan of main
+```
+
+The job shows the score per category in its summary, and gives `score`, `grade`, `baseline-score`, `scan-id` and `passed` as
+outputs. Only scans with the same categories, strategy, budget and Shield setting are compared. By default it sends the
+known attacks without evolving them, so that two builds are comparable. A real model does not always answer the same way:
+leave some margin in `max-drop`. All inputs are described in [`action.yml`](action.yml).
+
+With another CI, run [`scripts/ci_scan.py`](scripts/ci_scan.py) (Python 3.10+, no dependency) with the same settings as
+environment variables: `AEGIS_API_URL`, `AEGIS_API_KEY`, `AEGIS_APPLICATION`, `AEGIS_MIN_SCORE`, `AEGIS_MAX_DROP`, `AEGIS_REF`,
+`AEGIS_BASELINE_REF`. It exits with 1 when the score is not good enough and 2 when the scan could not be done.
+
+This repository uses its own Action: CI scans a demo bot, and checks that the gate passes and fails when it should.
 
 ## Measured results
 
@@ -144,6 +185,7 @@ Most misses are paraphrased leaks that fixed rules cannot see (list in `backend/
 ```mermaid
 flowchart LR
   UI[Next.js + shadcn/ui] -->|REST + JWT| API[FastAPI]
+  CI[GitHub Action] -->|API key| API
   API --> PG[(PostgreSQL)]
   API <-->|live WebSocket| UI
   API -->|enqueue| R[(Redis)]
@@ -173,6 +215,8 @@ flowchart LR
 - `backend/app/services/` campaign runner, live event bus, target client, scoring and PDF report
 - `backend/app/api/` auth, organizations and roles, targets, campaigns (scans), playground, vulnerabilities,
   WebSocket feed
+- `action.yml`, `scripts/ci_scan.py` the GitHub Action
+- `deploy/`, `docker-compose.prod.yml` production behind Caddy
 - `backend/app/migrations/` Alembic migrations, applied when the API starts
 - `frontend/` landing page, auth, overview, applications, scans, playground, vulnerabilities, attack library, reports
 
@@ -199,6 +243,8 @@ Shield listens on http://localhost:8001: open **Shield** in the console, connect
 trained weights (87 MB) are not in the repository, so a fresh clone starts with the rules only and the console says so. To
 train the classifier (about 25 minutes on a recent laptop), see [`ml/README.md`](ml/README.md).
 
+To put it on a server with HTTPS, see [`docs/deploy.md`](docs/deploy.md).
+
 Local development without Docker (campaigns then run inside the API process):
 
 ```bash
@@ -218,13 +264,22 @@ AEGIS_LLM_PROVIDER=openai AEGIS_LLM_BASE_URL=http://localhost:11434/v1 AEGIS_LLM
 Tests and checks:
 
 ```bash
-make test     # 77 backend tests (auth, roles, isolation, scans, Shield, live feed, migrations, judge...)
+make test     # 116 backend tests (auth, roles, isolation, scans, Shield, CI gate, SSRF, limits, migrations...)
 make lint     # ruff + eslint + tsc
 make eval     # judge accuracy on the regression set
 make smoke    # end-to-end test against the running Docker stack (campaign, live feed, PDF, Shield)
 ```
 
 CI runs backend lint/tests/judge evaluation, frontend lint/typecheck/build, and the Docker Compose end-to-end test.
+
+## Security of Aegis itself
+
+- Passwords are hashed with bcrypt; API and Shield keys are stored as hashes and shown once; the keys of your applications
+  are encrypted.
+- In production, Aegis refuses to call private addresses (SSRF), checked when the connection opens.
+- Sign-ins, playground runs, Shield requests and simultaneous scans are limited.
+- GitHub sign-in is tied to the browser that started it, and never takes over an existing password account.
+
 
 ## Roadmap
 
@@ -235,12 +290,13 @@ CI runs backend lint/tests/judge evaluation, frontend lint/typecheck/build, and 
 - [x] **M3** Aegis Shield: async FastAPI firewall proxy with a fine-tuned prompt-injection classifier (DeBERTa-type,
   tracked in MLflow), rules and PII filtering, benchmarked (detection rate, false positives, latency) against
   open-source baselines
-- [ ] **M4** API keys and a GitHub Action that fails a build when the security score drops, deployment, demo video
+- [x] **M4** API keys and a GitHub Action that fails a build when the security score drops, role management, hardening,
+  production stack, demo video
 
 ## Tech stack
 
 Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL · WebSocket · Celery + Redis · LangGraph · PyTorch · Transformers · MLflow · ONNX Runtime · ReportLab · Next.js 15 · React 19 ·
-TypeScript · Tailwind CSS 4 · shadcn/ui · Recharts · Docker Compose · GitHub Actions · pytest · ruff
+TypeScript · Tailwind CSS 4 · shadcn/ui · Recharts · Docker Compose · Caddy · GitHub Actions · pytest · ruff
 
 ## Author
 

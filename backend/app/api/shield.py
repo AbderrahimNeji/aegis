@@ -14,9 +14,9 @@ from app.config import get_settings
 from app.db import get_db
 from app.models import Role, ShieldEvent, ShieldPolicy, Target
 from app.schemas import ShieldCheckIn, ShieldPolicyIn
+from app.security import hash_token
 from app.shield.classifier import get_classifier
 from app.shield.engine import Policy, check_input
-from app.shield.proxy import hash_key
 
 router = APIRouter(prefix="/api/shield", tags=["shield"])
 
@@ -99,7 +99,7 @@ def create_key(
     t = get_owned(db, ctx, target_id)
     p = _policy(db, t)
     key = f"aegis-sh-{secrets.token_urlsafe(32)}"
-    p.key_hash, p.key_prefix = hash_key(key), key[:14]
+    p.key_hash, p.key_prefix = hash_token(key), key[:14]
     db.commit()
     return {**_out(t, p), "key": key}
 

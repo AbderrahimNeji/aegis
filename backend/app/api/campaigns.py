@@ -1,6 +1,6 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import Response
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.agents.owasp import CATEGORIES, applicable
@@ -58,10 +58,16 @@ def create_campaign(
         raise HTTPException(404, "target not found")
     if not applicable(body.categories, target.kind):
         raise HTTPException(422, f"none of these categories applies to a target of type {target.kind}")
+    active = select(func.count(Campaign.id)).where(
+        Campaign.org_id == ctx.org_id, Campaign.status.in_(("queued", "running"))
+    )
+    limit = get_settings().max_active_scans
+    if limit > 0 and db.scalar(active) >= limit:
+        raise HTTPException(429, f"{limit} scans are already running in this workspace: wait for one to finish")
     c = Campaign(
         org_id=ctx.org_id,
         target_id=target.id,
-        created_by=ctx.user.id,
+        created_by=ctx.user.id if ctx.user else None,
         categories=body.categories,
         budget=body.budget,
         options={
@@ -69,8 +75,9 @@ def create_campaign(
             "timeout_s": body.timeout_s,
             "retries": body.retries,
             "shield": body.shield,
+            **{k: v for k in ("ref", "commit") if (v := getattr(body, k))},
         },
-        target_version=target.version,
+        target_version=body.target_version or target.version,
         name=body.name or f"{target.name} · {_label(body.categories)}{' · Shield' if body.shield else ''}",
     )
     db.add(c)

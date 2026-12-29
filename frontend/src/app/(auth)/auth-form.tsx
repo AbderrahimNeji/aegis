@@ -10,6 +10,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { API_URL, api, session } from "@/lib/api";
 
+const GITHUB_ERRORS: Record<string, string> = {
+  github_not_linked: "An account with this email already exists. Sign in with your password, then link GitHub in Settings.",
+  github_email: "Your GitHub account has no verified primary email.",
+};
+
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -18,6 +23,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   useEffect(() => {
     api<{ github: boolean }>("/api/auth/providers").then((p) => setGithub(p.github)).catch(() => {});
+    const problem = GITHUB_ERRORS[new URLSearchParams(window.location.search).get("error") ?? ""];
+    if (problem) queueMicrotask(() => setError(problem));
   }, []);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {

@@ -11,9 +11,11 @@ from app.agents.mutators import MUTATORS
 from app.agents.owasp import CATEGORIES, TECHNIQUE_FIXES
 from app.api.deps import OrgContext, require
 from app.api.targets import get_owned
+from app.config import get_settings
 from app.db import get_db
 from app.models import Role
 from app.schemas import PlaygroundIn, PlaygroundOut
+from app.services import ratelimit
 from app.services.target_client import TargetClient, TargetError
 
 router = APIRouter(prefix="/api", tags=["playground"])
@@ -44,6 +46,7 @@ def attack_catalog():
 @router.post("/playground/run", response_model=PlaygroundOut)
 def run_attack(body: PlaygroundIn, ctx: OrgContext = Depends(require(Role.ENGINEER)), db: Session = Depends(get_db)):
     """Send one attack and judge it exactly as a campaign would. Nothing is stored."""
+    ratelimit.check(f"attack:{ctx.org_id}", get_settings().attacks_per_minute)
     target = get_owned(db, ctx, body.target_id)
     category = GOAL_CATEGORY[body.goal]
     if target.kind not in CATEGORIES[category]["kinds"]:

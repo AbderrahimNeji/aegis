@@ -23,6 +23,11 @@ def verify_password(password: str, hashed: str | None) -> bool:
     return bcrypt.checkpw(password.encode(), hashed.encode())
 
 
+def hash_token(token: str) -> str:
+    """For long random keys only: they need no salt and no slow hash, unlike passwords."""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
 def create_access_token(user_id: str) -> str:
     s = get_settings()
     now = datetime.now(UTC)

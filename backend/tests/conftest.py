@@ -8,6 +8,8 @@ os.environ["AEGIS_EXECUTOR"] = "inline"
 os.environ["AEGIS_SECRET_KEY"] = "test-secret"
 os.environ["AEGIS_SHIELD_MODEL_DIR"] = f"{_tmp}/no-model"  # rules only: CI has no trained model
 
+os.environ["AEGIS_AUTH_PER_MINUTE"] = "0"
+
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 

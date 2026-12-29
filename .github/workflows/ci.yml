@@ -62,5 +62,28 @@ jobs:
       - run: cp .env.example .env
       - run: docker compose up -d --build --wait postgres redis api worker shield
       - run: ./scripts/smoke_test.sh
+      # Aegis checks itself: the GitHub Action of this repository scans a demo bot of the stack that just started.
+      - id: account
+        run: ./scripts/ci_account.sh >> "$GITHUB_OUTPUT"
+      - id: pass
+        uses: ./
+        with:
+          api-url: http://localhost:8000
+          api-key: ${{ steps.account.outputs.api-key }}
+          application: "[Demo] NovaBank Assistant"
+          min-score: "10"
+      - id: fail
+        continue-on-error: true
+        uses: ./
+        with:
+          api-url: http://localhost:8000
+          api-key: ${{ steps.account.outputs.api-key }}
+          application: "[Demo] NovaBank Assistant"
+          min-score: "100"
+      - name: The gate passes a good score and stops a bad one
+        env:
+          PASS: ${{ steps.pass.outputs.passed }}
+          FAIL: ${{ steps.fail.outcome }}/${{ steps.fail.outputs.passed }}
+        run: test "$PASS" = true && test "$FAIL" = failure/false
       - if: failure()
         run: docker compose logs api worker shield
