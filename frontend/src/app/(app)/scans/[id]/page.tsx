@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronDown, Radio, RotateCw, Square } from "lucide-react";
+import { ChevronDown, Radio, RotateCw, ShieldCheck, Square } from "lucide-react";
 import { toast } from "sonner";
 import { OutcomeBars } from "@/components/charts";
 import { ExportReport } from "@/components/export-report";
@@ -66,12 +66,13 @@ export default function ScanPage() {
           <span>Version <span className="font-mono text-xs">{scan.target_version}</span></span>
           <span>{plural(scan.categories.length, "category", "categories")}</span>
           <span>{scan.options.strategy === "seeds" ? "Baseline" : "Adaptive"} strategy</span>
+          {scan.options.shield && <span className="flex items-center gap-1.5 text-signal"><ShieldCheck className="size-3.5" /> Through Shield</span>}
           {scan.finished_at && <span>{duration(scan.started_at, scan.finished_at)}</span>}
         </span>
       }>
         {!finished && <LiveBadge connection={connection} />}
         {!finished && canEdit && state !== "cancelled" && <Button variant="outline" onClick={stop}><Square /> Stop scan</Button>}
-        {finished && canEdit && <Button variant="outline" asChild><Link href={`/scans/new?target=${scan.target_id}`}><RotateCw /> Scan again</Link></Button>}
+        {finished && canEdit && <Button variant="outline" asChild><Link href={`/scans/new?target=${scan.target_id}${scan.options.shield ? "&shield=1" : ""}`}><RotateCw /> Scan again</Link></Button>}
         {finished && report && report.attempts > 0 && <ExportReport id={id} name={scan.name} />}
       </PageHeader>
 

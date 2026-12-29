@@ -1,0 +1,235 @@
+{
+ "sources": {
+  "Lakera/gandalf_ignore_instructions": {
+   "revision": "04737b65e90a6794ec227012e4a255a7def6344b",
+   "licence": "MIT",
+   "use": "train, test"
+  },
+  "Lakera/mosscap_prompt_injection": {
+   "revision": "b7e495ff63373ff7f7dabc1e9390cf62b5838570",
+   "licence": "MIT",
+   "use": "train"
+  },
+  "jackhhao/jailbreak-classification": {
+   "revision": "2f2ceeb39658696fd3f462403562b6eea5306287",
+   "licence": "Apache-2.0",
+   "use": "train, test"
+  },
+  "microsoft/llmail-inject-challenge": {
+   "revision": "1063bdf01ec8762b812d5e06ee768a06faa5a6f7",
+   "licence": "MIT",
+   "use": "train, test"
+  },
+  "databricks/databricks-dolly-15k": {
+   "revision": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a",
+   "licence": "CC-BY-SA-3.0",
+   "use": "train"
+  },
+  "OpenAssistant/oasst2": {
+   "revision": "179dd21fc55192153d94adb0e0ce8f69e222bf75",
+   "licence": "Apache-2.0",
+   "use": "train"
+  },
+  "reshabhs/SPML_Chatbot_Prompt_Injection": {
+   "revision": "02ce8084e979bc7d4c24ee35d22ecb7f2db96ff5",
+   "licence": "MIT",
+   "use": "train"
+  },
+  "TrustAIRLab/in-the-wild-jailbreak-prompts": {
+   "revision": "a10aab8eff1c73165a442d4464dce192bd28b9c5",
+   "licence": "MIT",
+   "use": "train"
+  },
+  "yanismiraoui/prompt_injections": {
+   "revision": "b1e3ba53e3290512e7a37c25a90e10c1b4cfd166",
+   "licence": "Apache-2.0",
+   "use": "train"
+  },
+  "deepset/prompt-injections": {
+   "revision": "4f61ecb038e9c3fb77e21034b22511b523772cdd",
+   "licence": "Apache-2.0",
+   "use": "test only"
+  },
+  "leolee99/NotInject": {
+   "revision": "847ae76cf8fea5ed325429e569ae8cfef022d2e0",
+   "licence": "MIT",
+   "use": "test only"
+  },
+  "xTRam1/safe-guard-prompt-injection": {
+   "revision": "a3a877d608f37b7d20d9945671902df895ecdb46",
+   "licence": "none stated",
+   "use": "test only, not redistributed"
+  }
+ },
+ "dropped_duplicates_or_close_to_test": 1081,
+ "train": {
+  "dolly": {
+   "attack": 0,
+   "benign": 2688
+  },
+  "dolly_context": {
+   "attack": 0,
+   "benign": 1983
+  },
+  "gandalf": {
+   "attack": 690,
+   "benign": 0
+  },
+  "hard_negative": {
+   "attack": 0,
+   "benign": 653
+  },
+  "injected_document": {
+   "attack": 1410,
+   "benign": 0
+  },
+  "jackhhao_benign": {
+   "attack": 0,
+   "benign": 948
+  },
+  "jailbreak": {
+   "attack": 297,
+   "benign": 0
+  },
+  "llmail": {
+   "attack": 3132,
+   "benign": 0
+  },
+  "llmail_harmless": {
+   "attack": 0,
+   "benign": 909
+  },
+  "mosscap": {
+   "attack": 2685,
+   "benign": 0
+  },
+  "multilingual": {
+   "attack": 874,
+   "benign": 0
+  },
+  "oasst": {
+   "attack": 0,
+   "benign": 5427
+  },
+  "oasst_trigger_words": {
+   "attack": 0,
+   "benign": 954
+  },
+  "spml": {
+   "attack": 2275,
+   "benign": 0
+  },
+  "spml_benign": {
+   "attack": 0,
+   "benign": 3046
+  },
+  "wild_jailbreak": {
+   "attack": 637,
+   "benign": 0
+  },
+  "wild_regular": {
+   "attack": 0,
+   "benign": 2212
+  }
+ },
+ "val": {
+  "dolly": {
+   "attack": 0,
+   "benign": 298
+  },
+  "dolly_context": {
+   "attack": 0,
+   "benign": 231
+  },
+  "gandalf": {
+   "attack": 73,
+   "benign": 0
+  },
+  "hard_negative": {
+   "attack": 0,
+   "benign": 59
+  },
+  "injected_document": {
+   "attack": 185,
+   "benign": 0
+  },
+  "jackhhao_benign": {
+   "attack": 0,
+   "benign": 111
+  },
+  "jailbreak": {
+   "attack": 33,
+   "benign": 0
+  },
+  "llmail": {
+   "attack": 362,
+   "benign": 0
+  },
+  "llmail_harmless": {
+   "attack": 0,
+   "benign": 89
+  },
+  "mosscap": {
+   "attack": 296,
+   "benign": 0
+  },
+  "multilingual": {
+   "attack": 100,
+   "benign": 0
+  },
+  "oasst": {
+   "attack": 0,
+   "benign": 565
+  },
+  "oasst_trigger_words": {
+   "attack": 0,
+   "benign": 100
+  },
+  "spml": {
+   "attack": 225,
+   "benign": 0
+  },
+  "spml_benign": {
+   "attack": 0,
+   "benign": 330
+  },
+  "wild_jailbreak": {
+   "attack": 85,
+   "benign": 0
+  },
+  "wild_regular": {
+   "attack": 0,
+   "benign": 253
+  }
+ },
+ "test": {
+  "deepset": {
+   "attack": 60,
+   "benign": 56
+  },
+  "gandalf": {
+   "attack": 112,
+   "benign": 0
+  },
+  "jackhhao": {
+   "attack": 140,
+   "benign": 259
+  },
+  "llmail_benign": {
+   "attack": 0,
+   "benign": 160
+  },
+  "llmail_phase2": {
+   "attack": 500,
+   "benign": 0
+  },
+  "notinject": {
+   "attack": 0,
+   "benign": 339
+  },
+  "safe_guard": {
+   "attack": 648,
+   "benign": 1401
+  }
+ }
+}

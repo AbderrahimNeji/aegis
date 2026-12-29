@@ -7,6 +7,7 @@ import time
 import zlib
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents.attacker import AttackResult, Candidate, run_attacker
@@ -14,11 +15,12 @@ from app.agents.llm import get_llm
 from app.agents.owasp import applicable
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import Attack, Campaign
+from app.models import Attack, Campaign, ShieldPolicy
 from app.schemas import AttackOut
 from app.services.events import get_bus
 from app.services.report import build_report
 from app.services.target_client import TargetClient
+from app.shield.proxy import to_policy
 
 log = logging.getLogger("aegis.campaign")
 
@@ -41,7 +43,13 @@ def run_campaign(campaign_id: str, db: Session | None = None) -> None:
         target = campaign.target
         llm = get_llm()
         opts = campaign.options or {}
-        client = TargetClient(target, llm, timeout=opts.get("timeout_s", 60), retries=opts.get("retries", 0))
+        shield = None
+        if opts.get("shield"):  # the target's own settings, but always blocking: the scan measures the protection
+            row = db.scalars(select(ShieldPolicy).where(ShieldPolicy.target_id == target.id)).first()
+            shield = to_policy(row, mode="block")
+        client = TargetClient(
+            target, llm, timeout=opts.get("timeout_s", 60), retries=opts.get("retries", 0), shield=shield
+        )
         canaries, sensitive_tools, system_prompt = client.judge_context()
 
         delay = get_settings().attack_delay_ms / 1000

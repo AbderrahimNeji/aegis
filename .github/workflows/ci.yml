@@ -60,7 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
-      - run: docker compose up -d --build --wait postgres redis api worker
+      - run: docker compose up -d --build --wait postgres redis api worker shield
       - run: ./scripts/smoke_test.sh
       - if: failure()
-        run: docker compose logs api worker
+        run: docker compose logs api worker shield

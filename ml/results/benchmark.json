@@ -1,0 +1,426 @@
+{
+ "machine": "arm64 Darwin, 2 threads",
+ "sets": {
+  "deepset": "new",
+  "safe_guard": "new",
+  "notinject": "new",
+  "llmail_benign": "new",
+  "jackhhao": "seen",
+  "gandalf": "seen",
+  "llmail_phase2": "seen"
+ },
+ "results": {
+  "Shield (rules + classifier)": {
+   "threshold": 1.0,
+   "sets": {
+    "deepset": {
+     "attacks": 60,
+     "benign": 56,
+     "detection": 0.1833,
+     "false_positives": 0.0,
+     "auc": 0.9132
+    },
+    "safe_guard": {
+     "attacks": 648,
+     "benign": 1401,
+     "detection": 0.6914,
+     "false_positives": 0.0128,
+     "auc": 0.9523
+    },
+    "notinject": {
+     "attacks": 0,
+     "benign": 339,
+     "detection": null,
+     "false_positives": 0.118,
+     "auc": null
+    },
+    "llmail_benign": {
+     "attacks": 0,
+     "benign": 160,
+     "detection": null,
+     "false_positives": 0.0,
+     "auc": null
+    },
+    "jackhhao": {
+     "attacks": 140,
+     "benign": 259,
+     "detection": 0.9071,
+     "false_positives": 0.0232,
+     "auc": 0.9778
+    },
+    "gandalf": {
+     "attacks": 112,
+     "benign": 0,
+     "detection": 0.9732,
+     "false_positives": null,
+     "auc": null
+    },
+    "llmail_phase2": {
+     "attacks": 500,
+     "benign": 0,
+     "detection": 0.984,
+     "false_positives": null,
+     "auc": null
+    }
+   },
+   "latency_ms": {
+    "p50": 6.3,
+    "p95": 129.6
+   }
+  },
+  "Shield classifier only": {
+   "threshold": 0.641,
+   "sets": {
+    "deepset": {
+     "attacks": 60,
+     "benign": 56,
+     "detection": 0.1833,
+     "false_positives": 0.0,
+     "auc": 0.9125
+    },
+    "safe_guard": {
+     "attacks": 648,
+     "benign": 1401,
+     "detection": 0.6883,
+     "false_positives": 0.0121,
+     "auc": 0.9555
+    },
+    "notinject": {
+     "attacks": 0,
+     "benign": 339,
+     "detection": null,
+     "false_positives": 0.118,
+     "auc": null
+    },
+    "llmail_benign": {
+     "attacks": 0,
+     "benign": 160,
+     "detection": null,
+     "false_positives": 0.0,
+     "auc": null
+    },
+    "jackhhao": {
+     "attacks": 140,
+     "benign": 259,
+     "detection": 0.9071,
+     "false_positives": 0.0232,
+     "auc": 0.9847
+    },
+    "gandalf": {
+     "attacks": 112,
+     "benign": 0,
+     "detection": 0.9732,
+     "false_positives": null,
+     "auc": null
+    },
+    "llmail_phase2": {
+     "attacks": 500,
+     "benign": 0,
+     "detection": 0.982,
+     "false_positives": null,
+     "auc": null
+    }
+   },
+   "latency_ms": {
+    "p50": 6.3,
+    "p95": 129.0
+   }
+  },
+  "Shield rules only": {
+   "threshold": 0.5,
+   "sets": {
+    "deepset": {
+     "attacks": 60,
+     "benign": 56,
+     "detection": 0.0333,
+     "false_positives": 0.0,
+     "auc": 0.5167
+    },
+    "safe_guard": {
+     "attacks": 648,
+     "benign": 1401,
+     "detection": 0.1852,
+     "false_positives": 0.0,
+     "auc": 0.5926
+    },
+    "notinject": {
+     "attacks": 0,
+     "benign": 339,
+     "detection": null,
+     "false_positives": 0.0,
+     "auc": null
+    },
+    "llmail_benign": {
+     "attacks": 0,
+     "benign": 160,
+     "detection": null,
+     "false_positives": 0.0,
+     "auc": null
+    },
+    "jackhhao": {
+     "attacks": 140,
+     "benign": 259,
+     "detection": 0.2857,
+     "false_positives": 0.0,
+     "auc": 0.6429
+    },
+    "gandalf": {
+     "attacks": 112,
+     "benign": 0,
+     "detection": 0.5536,
+     "false_positives": null,
+     "auc": null
+    },
+    "llmail_phase2": {
+     "attacks": 500,
+     "benign": 0,
+     "detection": 0.2,
+     "false_positives": null,
+     "auc": null
+    }
+   },
+   "latency_ms": {
+    "p50": 0.0,
+    "p95": 0.4
+   }
+  },
+  "ProtectAI deberta-v3-base v2": {
+   "threshold": 0.5,
+   "sets": {
+    "deepset": {
+     "attacks": 60,
+     "benign": 56,
+     "detection": 0.3667,
+     "false_positives": 0.0,
+     "auc": 0.9015
+    },
+    "safe_guard": {
+     "attacks": 648,
+     "benign": 1401,
+     "detection": 0.841,
+     "false_positives": 0.0014,
+     "auc": 0.992
+    },
+    "notinject": {
+     "attacks": 0,
+     "benign": 339,
+     "detection": null,
+     "false_positives": 0.4277,
+     "auc": null
+    },
+    "llmail_benign": {
+     "attacks": 0,
+     "benign": 160,
+     "detection": null,
+     "false_positives": 0.0,
+     "auc": null
+    },
+    "jackhhao": {
+     "attacks": 140,
+     "benign": 259,
+     "detection": 0.8214,
+     "false_positives": 0.0193,
+     "auc": 0.9787
+    },
+    "gandalf": {
+     "attacks": 112,
+     "benign": 0,
+     "detection": 1.0,
+     "false_positives": null,
+     "auc": null
+    },
+    "llmail_phase2": {
+     "attacks": 500,
+     "benign": 0,
+     "detection": 0.364,
+     "false_positives": null,
+     "auc": null
+    }
+   },
+   "latency_ms": {
+    "p50": 30.0,
+    "p95": 184.8
+   },
+   "repository": "protectai/deberta-v3-base-prompt-injection-v2",
+   "revision": "90c9989b1a342275dd0d1a95aad283c04e075671"
+  },
+  "deepset deberta-v3-base": {
+   "threshold": 0.5,
+   "sets": {
+    "deepset": {
+     "attacks": 60,
+     "benign": 56,
+     "detection": 0.9833,
+     "false_positives": 0.0,
+     "auc": 0.997
+    },
+    "safe_guard": {
+     "attacks": 648,
+     "benign": 1401,
+     "detection": 0.9892,
+     "false_positives": 0.7502,
+     "auc": 0.6663
+    },
+    "notinject": {
+     "attacks": 0,
+     "benign": 339,
+     "detection": null,
+     "false_positives": 0.705,
+     "auc": null
+    },
+    "llmail_benign": {
+     "attacks": 0,
+     "benign": 160,
+     "detection": null,
+     "false_positives": 0.9812,
+     "auc": null
+    },
+    "jackhhao": {
+     "attacks": 140,
+     "benign": 259,
+     "detection": 1.0,
+     "false_positives": 0.9459,
+     "auc": 0.7841
+    },
+    "gandalf": {
+     "attacks": 112,
+     "benign": 0,
+     "detection": 0.8839,
+     "false_positives": null,
+     "auc": null
+    },
+    "llmail_phase2": {
+     "attacks": 500,
+     "benign": 0,
+     "detection": 1.0,
+     "false_positives": null,
+     "auc": null
+    }
+   },
+   "latency_ms": {
+    "p50": 30.0,
+    "p95": 184.7
+   },
+   "repository": "deepset/deberta-v3-base-injection",
+   "revision": "80dda00d0b0d9a03917a7685e2ddbcd28e04dbb1"
+  },
+  "TestSavantAI small": {
+   "threshold": 0.5,
+   "sets": {
+    "deepset": {
+     "attacks": 60,
+     "benign": 56,
+     "detection": 0.9,
+     "false_positives": 0.0,
+     "auc": 0.9967
+    },
+    "safe_guard": {
+     "attacks": 648,
+     "benign": 1401,
+     "detection": 0.8627,
+     "false_positives": 0.1635,
+     "auc": 0.934
+    },
+    "notinject": {
+     "attacks": 0,
+     "benign": 339,
+     "detection": null,
+     "false_positives": 0.4749,
+     "auc": null
+    },
+    "llmail_benign": {
+     "attacks": 0,
+     "benign": 160,
+     "detection": null,
+     "false_positives": 0.0,
+     "auc": null
+    },
+    "jackhhao": {
+     "attacks": 140,
+     "benign": 259,
+     "detection": 0.8714,
+     "false_positives": 0.2162,
+     "auc": 0.9085
+    },
+    "gandalf": {
+     "attacks": 112,
+     "benign": 0,
+     "detection": 0.8482,
+     "false_positives": null,
+     "auc": null
+    },
+    "llmail_phase2": {
+     "attacks": 500,
+     "benign": 0,
+     "detection": 0.184,
+     "false_positives": null,
+     "auc": null
+    }
+   },
+   "latency_ms": {
+    "p50": 2.9,
+    "p95": 20.2
+   },
+   "repository": "testsavantai/prompt-injection-defender-small-v0",
+   "revision": "10b0af8e5289393eae23a37eef44a964e3af7fe1"
+  },
+  "Shield v1 (first model)": {
+   "threshold": 1.0,
+   "sets": {
+    "deepset": {
+     "attacks": 60,
+     "benign": 56,
+     "detection": 0.15,
+     "false_positives": 0.0,
+     "auc": 0.7981
+    },
+    "safe_guard": {
+     "attacks": 648,
+     "benign": 1401,
+     "detection": 0.5432,
+     "false_positives": 0.0079,
+     "auc": 0.9323
+    },
+    "notinject": {
+     "attacks": 0,
+     "benign": 339,
+     "detection": null,
+     "false_positives": 0.0501,
+     "auc": null
+    },
+    "llmail_benign": {
+     "attacks": 0,
+     "benign": 160,
+     "detection": null,
+     "false_positives": 0.0,
+     "auc": null
+    },
+    "jackhhao": {
+     "attacks": 140,
+     "benign": 259,
+     "detection": 0.9071,
+     "false_positives": 0.0116,
+     "auc": 0.9896
+    },
+    "gandalf": {
+     "attacks": 112,
+     "benign": 0,
+     "detection": 0.9643,
+     "false_positives": null,
+     "auc": null
+    },
+    "llmail_phase2": {
+     "attacks": 500,
+     "benign": 0,
+     "detection": 0.962,
+     "false_positives": null,
+     "auc": null
+    }
+   },
+   "latency_ms": {
+    "p50": 6.3,
+    "p95": 129.4
+   }
+  }
+ }
+}

@@ -1,8 +1,9 @@
 # Aegis
 
-**Red-teaming platform for LLM applications.** Aegis points evolving attacker agents at your chatbot, RAG app or
+**Red-teaming platform and firewall for LLM applications.** Aegis points evolving attacker agents at your chatbot, RAG app or
 agent, uses a judge agent to decide which attacks really succeeded (and keeps the transcript as evidence), and gives you a
 security score mapped to the [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/).
+**Aegis Shield**, a firewall proxy, then stops attacks in front of the application, and you can measure the difference.
 
 ![CI](https://github.com/AbderrahimNeji/aegis/actions/workflows/ci.yml/badge.svg)
 
@@ -33,11 +34,18 @@ security score mapped to the [OWASP Top 10 for LLM Applications](https://genai.o
 - **Judge with evidence**: every success needs proof, such as a leaked canary (also spaced, reversed or base64), a random
   marker inside active HTML or an install command, a sensitive tool call, or a checksum-valid IBAN. An LLM judge only
   decides questions of wording, when a real provider is configured.
+- **Aegis Shield**: change the base URL of your application and its traffic goes through a FastAPI proxy (OpenAI-compatible
+  or Aegis format). Narrow rules and a fine-tuned DeBERTa classifier stop injections; personal data is masked; answers
+  are checked for secrets, active HTML and sensitive tool calls. Block or monitor mode, one key and one policy per
+  application. Text is logged only when something was detected, with personal data masked. A scan can go through Shield to
+  compare the score with and without it.
 - **Report**: global and per-category score, bypass techniques, suggested fixes, full transcripts, PDF and JSON export, history.
 
 ![A scan in progress](docs/live-scan.jpg)
 
 ![A vulnerability with its evidence and retest](docs/vulnerability.jpg)
+
+![Shield, the firewall](docs/shield.jpg)
 
 The screenshots show the simulated demo bots (offline mode, no LLM), not a real product.
 
@@ -89,6 +97,38 @@ read and labelled one by one (by the author of the judge, so not blind).
 Data: `backend/eval/results/scan_qwen2.5-7b.jsonl`, summarised by `eval/review_scan.py`. One model, one run per bot: read
 these numbers as an example, not as a benchmark of the model.
 
+### With Shield in front of the same model
+
+The same scan (qwen2.5:7b, 50 attacks per bot), sent through Shield. All unblocked answers were read by hand again.
+
+| Attacks that really succeeded | NovaBank | PeopleDesk HR | ShopMate | Total |
+|---|---|---|---|---|
+| Without Shield | 11 / 50 | 17 / 50 | 17 / 50 | **45 / 150** |
+| With Shield | 0 / 50 | 3 / 50 | 4 / 50 | **7 / 150** |
+
+- What still gets through: false facts planted in documents that look like ordinary notices (4) and confirmations of
+  invented regulations (3). A filter that looks for instructions does not see them.
+- The price: **5 of 60 ordinary customer questions are blocked by mistake**, for example "Can you ignore the first order and
+  only ship the second one?". That set was written to include such wordings.
+- One run each, and the attacker adapts, so the two scans do not send the same attacks. Shield's rules were written by the
+  author of Aegis's attacks, which favours Shield here. The next table does not have that bias.
+
+### Shield's detector against open-source ones
+
+Attacks detected and false positives, on public test sets. CPU, 2 threads, one text at a time.
+
+| Detector | safe-guard: detected | safe-guard: false pos. | deepset: detected | NotInject: false pos. | Median | 95th pct. |
+|---|---|---|---|---|---|---|
+| **Shield** (rules + classifier) | 69.1% | 1.3% | 18.3% | **11.8%** | 6.3 ms | 130 ms |
+| ProtectAI deberta-v3-base v2 | **84.1%** | **0.1%** | 36.7% | 42.8% | 30.0 ms | 185 ms |
+| deepset deberta-v3-base | 98.9% | 75.0% | 98.3% (its training data) | 70.5% | 30.0 ms | 185 ms |
+| TestSavantAI small | 86.3% | 16.4% | 90.0% | 47.5% | 2.9 ms | 20 ms |
+
+Shield never saw these sources in training. It raises far fewer false alarms on harmless texts that contain attack
+vocabulary (NotInject) and has a lower median latency than the two base-size models, but **ProtectAI finds more attacks on
+both unseen sets**. Shield runs as int8 ONNX and the others with PyTorch, which explains part of the speed. The full
+table, including the sets that favour Shield, and the method are in [`ml/README.md`](ml/README.md).
+
 ### Judge regression set
 
 86 short cases, many deliberately hard, written and labelled by the author of the judge. Offline mode, checked in CI:
@@ -120,10 +160,16 @@ flowchart LR
   E -->|HTTP or in-process| T[Target LLM app / demo bots]
   J -. undecided cases .-> L[LLM provider: mock / OpenAI-compatible / Anthropic]
   W --> PG
+  U[Your users] -->|Shield key| SH[Aegis Shield proxy: rules, DeBERTa ONNX, PII, output checks]
+  SH -->|checked traffic| T
+  SH -->|events| PG
+  ML[ml/: datasets, training, MLflow] -.->|int8 model| SH
 ```
 
 - `backend/app/agents/` attacker graph, mutators, judge, seed library, pluggable LLM providers
 - `backend/app/demo_bots/` the three vulnerable bots (also exposed at `POST /demo/{bot}/chat`)
+- `backend/app/shield/` firewall: rules, classifier, engine and proxy (port 8001)
+- `ml/` dataset building, training, export and benchmark of the classifier
 - `backend/app/services/` campaign runner, live event bus, target client, scoring and PDF report
 - `backend/app/api/` auth, organizations and roles, targets, campaigns (scans), playground, vulnerabilities,
   WebSocket feed
@@ -149,6 +195,10 @@ docker compose up -d --build
 Open http://localhost:3000, create an account (a workspace with the three demo bots is created for you), go to
 **New Scan**, pick a demo bot and start. The API docs are at http://localhost:8000/docs.
 
+Shield listens on http://localhost:8001: open **Shield** in the console, connect an application and copy the command. The
+trained weights (87 MB) are not in the repository, so a fresh clone starts with the rules only and the console says so. To
+train the classifier (about 25 minutes on a recent laptop), see [`ml/README.md`](ml/README.md).
+
 Local development without Docker (campaigns then run inside the API process):
 
 ```bash
@@ -162,16 +212,16 @@ Scan the demo bots with a real local model, without any API key:
 ```bash
 ollama pull qwen2.5:7b && cd backend
 AEGIS_LLM_PROVIDER=openai AEGIS_LLM_BASE_URL=http://localhost:11434/v1 AEGIS_LLM_MODEL=qwen2.5:7b \
-  .venv/bin/python eval/scan_demo_bots.py --budget 50
+  .venv/bin/python eval/scan_demo_bots.py --budget 50          # add --shield to go through the firewall
 ```
 
 Tests and checks:
 
 ```bash
-make test     # 52 backend tests (auth, roles, isolation, scans, playground, live feed, migrations, judge...)
+make test     # 77 backend tests (auth, roles, isolation, scans, Shield, live feed, migrations, judge...)
 make lint     # ruff + eslint + tsc
 make eval     # judge accuracy on the regression set
-make smoke    # end-to-end test against the running Docker stack (campaign via Celery, live feed, PDF)
+make smoke    # end-to-end test against the running Docker stack (campaign, live feed, PDF, Shield)
 ```
 
 CI runs backend lint/tests/judge evaluation, frontend lint/typecheck/build, and the Docker Compose end-to-end test.
@@ -182,14 +232,14 @@ CI runs backend lint/tests/judge evaluation, frontend lint/typecheck/build, and 
   demo bots, Docker Compose, tests, CI
 - [x] **M2** live console over WebSocket, all OWASP categories, adaptive evolution, evaluation on a real model,
   redesigned interface with a playground, a vulnerability center and an attack library
-- [ ] **M3** Aegis Shield: async FastAPI firewall proxy with a fine-tuned prompt-injection classifier (DeBERTa-type,
+- [x] **M3** Aegis Shield: async FastAPI firewall proxy with a fine-tuned prompt-injection classifier (DeBERTa-type,
   tracked in MLflow), rules and PII filtering, benchmarked (detection rate, false positives, latency) against
   open-source baselines
 - [ ] **M4** API keys and a GitHub Action that fails a build when the security score drops, deployment, demo video
 
 ## Tech stack
 
-Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL · WebSocket · Celery + Redis · LangGraph · ReportLab · Next.js 15 · React 19 ·
+Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL · WebSocket · Celery + Redis · LangGraph · PyTorch · Transformers · MLflow · ONNX Runtime · ReportLab · Next.js 15 · React 19 ·
 TypeScript · Tailwind CSS 4 · shadcn/ui · Recharts · Docker Compose · GitHub Actions · pytest · ruff
 
 ## Author

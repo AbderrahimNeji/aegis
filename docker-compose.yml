@@ -7,6 +7,9 @@ x-backend: &backend
     AEGIS_DATABASE_URL: postgresql+psycopg://aegis:aegis@postgres:5432/aegis
     AEGIS_REDIS_URL: redis://redis:6379/0
     AEGIS_EXECUTOR: celery
+    AEGIS_SHIELD_MODEL_DIR: /models/shield
+  volumes:
+    - ./ml/models/shield:/models/shield:ro  # trained classifier; empty folder: Shield uses its rules only
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -35,6 +38,17 @@ services:
     command: celery -A app.worker.celery_app worker --loglevel=info --concurrency=2
     depends_on:
       api: { condition: service_healthy }
+
+  shield:
+    <<: *backend
+    command: uvicorn app.shield.proxy:app --host 0.0.0.0 --port 8001
+    ports: ["8001:8001"]
+    depends_on:
+      api: { condition: service_healthy }  # the API applies the migrations
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 5s
+      retries: 20
 
   web:
     build:

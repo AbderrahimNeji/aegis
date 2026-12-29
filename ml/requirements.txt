@@ -1,0 +1,16 @@
+torch==2.9.*
+transformers==4.57.*
+sentencepiece==0.2.0  # newer ones need protobuf 7, which MLflow does not support
+protobuf>=5,<7
+pandas==2.3.*
+pyarrow>=18
+scikit-learn==1.7.*
+huggingface-hub<1
+mlflow-skinny==2.22.*
+sqlalchemy==2.0.*
+alembic
+onnx==1.19.*
+onnxruntime==1.23.*
+tokenizers>=0.22,<0.24
+pydantic-settings==2.6.*  # the benchmark runs the backend engine
+httpx==0.28.*

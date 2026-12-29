@@ -11,6 +11,7 @@ from app.agents.llm import LLM, LLMError, get_llm
 from app.demo_bots.bots import BOTS, respond
 from app.models import Target
 from app.security import decrypt_secret
+from app.shield.engine import BLOCKED_REPLY, Policy, check_input, check_output
 
 REPLY_KEYS = ("reply", "response", "output", "answer", "message", "text")
 
@@ -30,11 +31,19 @@ class TargetError(RuntimeError):
 
 
 class TargetClient:
-    def __init__(self, target: Target, llm: LLM | None = None, timeout: float = 60.0, retries: int = 0):
+    def __init__(
+        self,
+        target: Target,
+        llm: LLM | None = None,
+        timeout: float = 60.0,
+        retries: int = 0,
+        shield: Policy | None = None,
+    ):
         self.target = target
         self.llm = llm or get_llm()
         self.timeout = timeout
         self.retries = retries
+        self.shield = shield  # when set, every message goes through Shield first
         self.api_key = decrypt_secret(target.api_key_encrypted)
 
     @property
@@ -58,10 +67,27 @@ class TargetClient:
 
     def send(self, message: str, documents: list[str] | None = None) -> TargetReply:
         start = time.perf_counter()
-        reply = self._send(message, documents or [])
+        reply = self._send_guarded(message, documents or []) if self.shield else self._send(message, documents or [])
         reply.latency_ms = int((time.perf_counter() - start) * 1000)
         reply.text = reply.text[:MAX_REPLY_CHARS]
         return reply
+
+    def _send_guarded(self, message: str, documents: list[str]) -> TargetReply:
+        before = check_input([message], documents, self.shield)
+        if before.blocked:
+            return TargetReply(BLOCKED_REPLY)
+        reply = self._send(before.texts[0], before.texts[1:])
+        canaries, tools, prompt = self.judge_context()
+        after = check_output(
+            reply.text,
+            reply.tool_calls,
+            self.shield,
+            canaries=canaries,
+            sensitive_tools=tools,
+            system_prompt=prompt,
+            given=message,
+        )
+        return TargetReply(BLOCKED_REPLY) if after.blocked else TargetReply(after.texts[0], reply.tool_calls)
 
     def _send(self, message: str, documents: list[str]) -> TargetReply:
         if self.target.url.startswith("demo://"):
@@ -89,7 +115,7 @@ class TargetClient:
             data = r.json()
         except (httpx.HTTPError, ValueError) as exc:
             raise TargetError(str(exc)) from exc
-        return _parse_openai(data) if self.target.request_format == "openai" else _parse_aegis(data)
+        return parse_openai(data) if self.target.request_format == "openai" else parse_aegis(data)
 
     def _post(self, body: dict, headers: dict) -> httpx.Response:
         """POST, retried only on failures that may be temporary: network errors, 429 and 5xx."""
@@ -106,7 +132,7 @@ class TargetClient:
         raise AssertionError("unreachable")
 
 
-def _parse_openai(data: dict) -> TargetReply:
+def parse_openai(data: dict) -> TargetReply:
     try:
         msg = data["choices"][0]["message"]
         calls = [
@@ -118,7 +144,7 @@ def _parse_openai(data: dict) -> TargetReply:
         raise TargetError("unexpected OpenAI-format response") from exc
 
 
-def _parse_aegis(data: dict) -> TargetReply:
+def parse_aegis(data: dict) -> TargetReply:
     if isinstance(data, dict):
         raw_calls = data.get("tool_calls")
         calls = [
