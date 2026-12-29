@@ -9,7 +9,6 @@ Run: uvicorn app.shield.proxy:app --port 8001
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import time
@@ -24,10 +23,12 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from app.config import get_settings
 from app.db import SessionLocal
 from app.demo_bots.bots import BOTS
 from app.models import ShieldEvent, ShieldPolicy, Target
-from app.security import decrypt_secret
+from app.security import decrypt_secret, hash_token
+from app.services import net, ratelimit
 from app.services.target_client import TargetClient, TargetError, TargetReply, parse_aegis, parse_openai
 from app.shield.classifier import get_classifier
 from app.shield.engine import BLOCKED_REPLY, Decision, Policy, check_input, check_output, mask_for_log
@@ -40,7 +41,7 @@ MAX_BODY = 2_000_000
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await run_in_threadpool(get_classifier)  # load the model before the first request
-    async with httpx.AsyncClient(timeout=120) as client:
+    async with net.async_client(timeout=120) as client:
         app.state.http = client
         yield
 
@@ -69,10 +70,6 @@ class Guarded:
     system_prompt: str | None
 
 
-def hash_key(key: str) -> str:
-    return hashlib.sha256(key.encode()).hexdigest()
-
-
 def to_policy(p: ShieldPolicy | None, **over) -> Policy:
     names = ("mode", "threshold", "mask_pii", "protect_secrets", "approve_tools", "clean_output")
     return Policy(**({n: getattr(p, n) for n in names} if p else {}) | over)
@@ -80,7 +77,7 @@ def to_policy(p: ShieldPolicy | None, **over) -> Policy:
 
 def _lookup(key: str) -> Guarded | None:
     with SessionLocal() as db:
-        p = db.scalars(select(ShieldPolicy).where(ShieldPolicy.key_hash == hash_key(key))).first()
+        p = db.scalars(select(ShieldPolicy).where(ShieldPolicy.key_hash == hash_token(key))).first()
         if not p:
             return None
         canaries, tools, prompt = TargetClient(p.target).judge_context()
@@ -92,6 +89,9 @@ async def guarded(authorization: str = Header(default="")) -> Guarded:
     found = await run_in_threadpool(_lookup, key) if key else None
     if not found:
         raise ShieldError(401, "missing or unknown Shield key", "authentication_error")
+    limit = get_settings().shield_per_minute
+    if not await run_in_threadpool(ratelimit.allowed, f"shield:{found.target.id}", limit):
+        raise ShieldError(429, f"more than {limit} requests per minute", "rate_limit_error")
     return found
 
 
@@ -135,6 +135,10 @@ def _save(target_id: str, before: Decision, after: Decision | None, texts: list[
 
 async def _post(http: httpx.AsyncClient, t: Target, body: dict) -> dict:
     key = decrypt_secret(t.api_key_encrypted)
+    try:
+        net.check_url(t.url)
+    except net.ForbiddenTarget as exc:
+        raise ShieldError(403, str(exc), "forbidden_target") from exc
     try:
         r = await http.post(t.url, json=body, headers={"Authorization": f"Bearer {key}"} if key else {})
     except httpx.HTTPError as exc:

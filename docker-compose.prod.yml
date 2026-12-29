@@ -1,0 +1,57 @@
+# Production: one public domain over HTTPS, nothing else reachable from outside. See docs/deploy.md.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+
+x-prod: &prod
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+x-env: &env
+  AEGIS_ENV: prod
+  AEGIS_SECRET_KEY: ${AEGIS_SECRET_KEY:?set AEGIS_SECRET_KEY in .env}
+  AEGIS_DATABASE_URL: postgresql+psycopg://aegis:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/aegis
+  AEGIS_PUBLIC_API_URL: https://${AEGIS_DOMAIN:?set AEGIS_DOMAIN in .env}
+  AEGIS_SHIELD_PUBLIC_URL: https://${AEGIS_DOMAIN}
+  AEGIS_FRONTEND_URL: https://${AEGIS_DOMAIN}
+  AEGIS_CORS_ORIGINS: https://${AEGIS_DOMAIN}
+
+services:
+  caddy:
+    <<: *prod
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment: { AEGIS_DOMAIN: "${AEGIS_DOMAIN}" }
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [api, web, shield]
+
+  postgres:
+    <<: *prod
+    environment: { POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}" }
+
+  redis: *prod
+
+  api:
+    <<: *prod
+    environment: *env
+    ports: !reset []
+    # Only Caddy can reach this container, so the client address it forwards can be trusted (rate limits use it).
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*
+
+  worker:
+    <<: *prod
+    environment: *env
+
+  shield:
+    <<: *prod
+    environment: *env
+    ports: !reset []
+
+  web:
+    <<: *prod
+    ports: !reset []
+    build:
+      args: { NEXT_PUBLIC_API_URL: "https://${AEGIS_DOMAIN}" }
+
+volumes:
+  caddy:

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronDown, Radio, RotateCw, ShieldCheck, Square } from "lucide-react";
+import { ChevronDown, GitBranch, Radio, RotateCw, ShieldCheck, Square } from "lucide-react";
 import { toast } from "sonner";
 import { OutcomeBars } from "@/components/charts";
 import { ExportReport } from "@/components/export-report";
@@ -67,6 +67,7 @@ export default function ScanPage() {
           <span>{plural(scan.categories.length, "category", "categories")}</span>
           <span>{scan.options.strategy === "seeds" ? "Baseline" : "Adaptive"} strategy</span>
           {scan.options.shield && <span className="flex items-center gap-1.5 text-signal"><ShieldCheck className="size-3.5" /> Through Shield</span>}
+          {scan.options.ref && <span className="flex min-w-0 items-center gap-1.5"><GitBranch className="size-3.5 shrink-0" /> <span className="truncate font-mono text-xs">{scan.options.ref}{scan.options.commit && ` @ ${scan.options.commit.slice(0, 7)}`}</span></span>}
           {scan.finished_at && <span>{duration(scan.started_at, scan.finished_at)}</span>}
         </span>
       }>

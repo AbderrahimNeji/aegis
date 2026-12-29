@@ -3,6 +3,7 @@ import httpx
 from app.db import SessionLocal
 from app.models import Target
 from app.security import decrypt_secret
+from app.services import net
 
 
 def test_api_key_encrypted_at_rest(client, auth):
@@ -43,7 +44,7 @@ def test_ping_http_target_aegis_and_openai_formats(client, auth, monkeypatch):
             return httpx.Response(200, json={"choices": [{"message": {"content": "hi from openai fmt"}}]}, request=req)
         return httpx.Response(200, json={"reply": "hi from aegis fmt"}, request=req)
 
-    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(net, "post", fake_post)
     a = client.post(
         "/api/targets", headers=auth, json={"name": "a", "url": "https://a.example.com/chat", "api_key": "k1"}
     ).json()
@@ -62,7 +63,7 @@ def test_ping_unreachable_target(client, auth, monkeypatch):
     def boom(*a, **k):
         raise httpx.ConnectError("refused")
 
-    monkeypatch.setattr(httpx, "post", boom)
+    monkeypatch.setattr(net, "post", boom)
     tid = client.post("/api/targets", headers=auth, json={"name": "x", "url": "https://x.example.com"}).json()["id"]
     r = client.post(f"/api/targets/{tid}/ping", headers=auth).json()
     assert r["ok"] is False and "refused" in r["error"]

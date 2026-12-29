@@ -8,6 +8,7 @@ export const session = {
   setToken: (t: string) => localStorage.setItem(TOKEN_KEY, t),
   org: () => (typeof window === "undefined" ? null : localStorage.getItem(ORG_KEY)),
   setOrg: (id: string) => localStorage.setItem(ORG_KEY, id),
+  clearOrg: () => localStorage.removeItem(ORG_KEY),
   clear: () => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(ORG_KEY);
@@ -64,7 +65,11 @@ export async function download(path: string, filename: string) {
 
 export type Role = "admin" | "engineer" | "viewer";
 export interface Membership { org_id: string; org_name: string; role: Role }
-export interface User { id: string; email: string; name: string; memberships: Membership[] }
+export interface User { id: string; email: string; name: string; github_linked: boolean; memberships: Membership[] }
+export interface ApiKey {
+  id: string; name: string; role: Role; prefix: string; created_by: string;
+  created_at: string; expires_at: string | null; last_used_at: string | null;
+}
 export interface Target {
   id: string; name: string; description: string; kind: "chat" | "rag" | "agent"; url: string;
   request_format: "aegis" | "openai"; model: string; version: string; has_api_key: boolean;
@@ -78,7 +83,7 @@ export interface Campaign {
   id: string; name: string; target_id: string; target_name: string; target_version: string;
   categories: string[]; budget: number; status: "queued" | "running" | "completed" | "failed" | "cancelled";
   score: number | null; summary: { grade?: string; attempts?: number; successes?: number; categories?: CategoryScore[] };
-  options: { strategy?: "adaptive" | "seeds"; timeout_s?: number; retries?: number; shield?: boolean };
+  options: { strategy?: "adaptive" | "seeds"; timeout_s?: number; retries?: number; shield?: boolean; ref?: string; commit?: string };
   error: string | null; created_at: string; started_at: string | null; finished_at: string | null;
 }
 export interface Attack {

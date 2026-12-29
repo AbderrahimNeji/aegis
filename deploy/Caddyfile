@@ -1,0 +1,25 @@
+# One public domain for the console, the API and Shield. Caddy gets and renews the HTTPS certificate.
+{$AEGIS_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	request_body {
+		max_size 3MB
+	}
+
+	@api path /api/* /demo /demo/* /health /docs /openapi.json
+	handle @api {
+		reverse_proxy api:8000
+	}
+	handle /v1/* {
+		reverse_proxy shield:8001
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

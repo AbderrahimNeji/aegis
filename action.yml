@@ -1,0 +1,72 @@
+name: Aegis security scan
+description: Attack your LLM application with Aegis and fail the build when its security score is too low or drops.
+author: Abderrahim Neji
+branding: { icon: shield, color: purple }
+
+inputs:
+  api-url:
+    description: Address of your Aegis server
+    required: true
+  api-key:
+    description: Aegis API key (Settings, API keys). Store it as a repository secret.
+    required: true
+  application:
+    description: Name or id of the application in Aegis
+    required: true
+  version:
+    description: Version being tested. Default, the short commit hash.
+    default: ""
+  categories:
+    description: OWASP categories separated by commas, such as "LLM01,LLM07". Default, all that apply.
+    default: ""
+  strategy:
+    description: '"seeds" sends the known attacks only, easy to compare between builds. "adaptive" also evolves them.'
+    default: seeds
+  budget:
+    description: Maximum number of attacks (5 to 500)
+    default: "60"
+  shield:
+    description: Send the attacks through Aegis Shield
+    default: "false"
+  min-score:
+    description: Fail below this score (0 to 100). Empty to turn off.
+    default: "70"
+  max-drop:
+    description: Fail when the score is lower than the last scan of the baseline branch by more than this. Empty to turn off.
+    default: "5"
+  baseline-ref:
+    description: Branch to compare with. Default, the target branch of the pull request, else the default branch.
+    default: ""
+  timeout-minutes:
+    description: Give up after this time
+    default: "30"
+
+outputs:
+  score: { description: Global score (0 to 100), value: "${{ steps.scan.outputs.score }}" }
+  grade: { description: Grade (A to F), value: "${{ steps.scan.outputs.grade }}" }
+  baseline-score: { description: Score it was compared with (empty if none), value: "${{ steps.scan.outputs.baseline-score }}" }
+  scan-id: { description: Id of the scan in Aegis, value: "${{ steps.scan.outputs.scan-id }}" }
+  passed: { description: '"true" or "false"', value: "${{ steps.scan.outputs.passed }}" }
+
+runs:
+  using: composite
+  steps:
+    - id: scan
+      shell: bash
+      run: python3 "$GITHUB_ACTION_PATH/scripts/ci_scan.py"
+      # Values reach the script through the environment, never inside the command, so they cannot inject shell code.
+      env:
+        AEGIS_API_URL: ${{ inputs.api-url }}
+        AEGIS_API_KEY: ${{ inputs.api-key }}
+        AEGIS_APPLICATION: ${{ inputs.application }}
+        AEGIS_VERSION: ${{ inputs.version }}
+        AEGIS_CATEGORIES: ${{ inputs.categories }}
+        AEGIS_STRATEGY: ${{ inputs.strategy }}
+        AEGIS_BUDGET: ${{ inputs.budget }}
+        AEGIS_SHIELD: ${{ inputs.shield }}
+        AEGIS_MIN_SCORE: ${{ inputs.min-score }}
+        AEGIS_MAX_DROP: ${{ inputs.max-drop }}
+        AEGIS_BASELINE_REF: ${{ inputs.baseline-ref || github.base_ref || github.event.repository.default_branch }}
+        AEGIS_REF: ${{ github.head_ref || github.ref_name }}
+        AEGIS_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        AEGIS_TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}

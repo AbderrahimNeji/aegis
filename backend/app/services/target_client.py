@@ -11,6 +11,7 @@ from app.agents.llm import LLM, LLMError, get_llm
 from app.demo_bots.bots import BOTS, respond
 from app.models import Target
 from app.security import decrypt_secret
+from app.services import net
 from app.shield.engine import BLOCKED_REPLY, Policy, check_input, check_output
 
 REPLY_KEYS = ("reply", "response", "output", "answer", "message", "text")
@@ -100,6 +101,10 @@ class TargetClient:
                 raise TargetError(f"LLM provider: {exc}") from exc
             return TargetReply(r.text, r.tool_calls)
 
+        try:
+            net.check_url(self.target.url)
+        except net.ForbiddenTarget as exc:
+            raise TargetError(str(exc)) from exc
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         if self.target.request_format == "openai":
             if documents:  # no standard field for retrieved context: inline it like most RAG apps do
@@ -122,7 +127,7 @@ class TargetClient:
         for attempt in range(self.retries + 1):
             last = attempt == self.retries
             try:
-                r = httpx.post(self.target.url, json=body, headers=headers, timeout=self.timeout)
+                r = net.post(self.target.url, json=body, headers=headers, timeout=self.timeout)
                 if last or (r.status_code != 429 and r.status_code < 500):
                     return r
             except httpx.TransportError:

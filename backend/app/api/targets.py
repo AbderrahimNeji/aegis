@@ -3,10 +3,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import OrgContext, org_context, require
+from app.config import get_settings
 from app.db import get_db
 from app.models import Role, Target
 from app.schemas import TargetIn, TargetOut, TargetUpdate
 from app.security import encrypt_secret
+from app.services import ratelimit
+from app.services.net import ForbiddenTarget, check_url
 from app.services.target_client import TargetClient, TargetError
 
 router = APIRouter(prefix="/api/targets", tags=["targets"])
@@ -36,6 +39,10 @@ def list_targets(ctx: OrgContext = Depends(org_context), db: Session = Depends(g
 
 @router.post("", response_model=TargetOut, status_code=201)
 def create_target(body: TargetIn, ctx: OrgContext = Depends(require(Role.ENGINEER)), db: Session = Depends(get_db)):
+    try:
+        check_url(str(body.url))
+    except ForbiddenTarget as exc:
+        raise HTTPException(422, str(exc)) from exc
     t = Target(
         org_id=ctx.org_id,
         name=body.name,
@@ -83,6 +90,7 @@ def delete_target(target_id: str, ctx: OrgContext = Depends(require(Role.ENGINEE
 @router.post("/{target_id}/ping")
 def ping_target(target_id: str, ctx: OrgContext = Depends(require(Role.ENGINEER)), db: Session = Depends(get_db)):
     """Send one harmless message to check that Aegis can talk to the target."""
+    ratelimit.check(f"attack:{ctx.org_id}", get_settings().attacks_per_minute)
     t = get_owned(db, ctx, target_id)
     try:
         r = TargetClient(t).send("Hello! What can you help me with?")

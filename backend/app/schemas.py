@@ -39,6 +39,7 @@ class UserOut(ORM):
     email: str
     name: str
     created_at: datetime
+    github_linked: bool = False
     memberships: list[MembershipOut] = []
 
 
@@ -62,6 +63,31 @@ class MemberOut(BaseModel):
     email: str
     name: str
     role: Role
+
+
+class MemberRoleIn(BaseModel):
+    role: Role
+
+
+class ApiKeyIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    role: str = Field(default="engineer", pattern="^(engineer|viewer)$")  # a key can never manage members or keys
+    expires_in_days: int | None = Field(default=90, ge=1, le=365)
+
+
+class ApiKeyOut(ORM):
+    id: str
+    name: str
+    role: Role
+    prefix: str
+    created_by: str
+    created_at: datetime
+    expires_at: datetime | None
+    last_used_at: datetime | None
+
+
+class ApiKeyCreated(ApiKeyOut):
+    key: str
 
 
 class TargetIn(BaseModel):
@@ -111,6 +137,10 @@ class CampaignIn(BaseModel):
     timeout_s: int = Field(default=60, ge=5, le=180)
     retries: int = Field(default=0, ge=0, le=3)
     shield: bool = False  # send every attack through Aegis Shield
+    # Set by a CI job: the version it deployed, and the branch and commit it comes from.
+    target_version: str | None = Field(default=None, min_length=1, max_length=50)
+    ref: str | None = Field(default=None, max_length=200)
+    commit: str | None = Field(default=None, max_length=64)
 
     @field_validator("categories")
     @classmethod
