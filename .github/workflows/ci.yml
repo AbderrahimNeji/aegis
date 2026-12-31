@@ -88,3 +88,29 @@ jobs:
         run: test "$PASS" = true && test "$FAIL" = failure/false
       - if: failure()
         run: docker compose logs api worker shield
+
+  production:
+    name: Production · install script, HTTPS smoke test
+    runs-on: ubuntu-latest
+    needs: [backend]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./deploy/install.sh localhost
+      - name: Trust the local certificate of Caddy
+        run: |
+          docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt caddy.crt
+          sudo cp caddy.crt /usr/local/share/ca-certificates/caddy.crt && sudo update-ca-certificates
+      - run: ./scripts/smoke_test.sh
+        env: { API: "https://localhost", SHIELD: "https://localhost" }
+      - name: A public demo only attacks its own bots, and only Caddy is reachable
+        run: |
+          EMAIL="ci-$(date +%s)@example.com"
+          TOKEN=$(curl -fsS https://localhost/api/auth/register -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$EMAIL\",\"password\":\"ci-test-pass\"}" | jq -r .access_token)
+          CODE=$(curl -s -o answer.json -w '%{http_code}' https://localhost/api/targets -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' -d '{"name":"x","kind":"chat","url":"https://example.com/chat"}')
+          cat answer.json; test "$CODE" = 422 && grep -q "demo bots" answer.json
+          curl -fsS https://localhost/ | grep -q Aegis
+          for port in 8000 8001 3000 5432 6379; do ! curl -s --max-time 2 "http://localhost:$port" > /dev/null; done
+      - if: failure()
+        run: docker compose logs

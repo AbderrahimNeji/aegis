@@ -1,5 +1,5 @@
 # Production: one public domain over HTTPS, nothing else reachable from outside. See docs/deploy.md.
-#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#   ./deploy/install.sh
 
 x-prod: &prod
   restart: unless-stopped
