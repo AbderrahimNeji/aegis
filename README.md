@@ -240,8 +240,10 @@ Open http://localhost:3000, create an account (a workspace with the three demo b
 **New Scan**, pick a demo bot and start. The API docs are at http://localhost:8000/docs.
 
 Shield listens on http://localhost:8001: open **Shield** in the console, connect an application and copy the command. The
-trained weights (87 MB) are not in the repository, so a fresh clone starts with the rules only and the console says so. To
-train the classifier (about 25 minutes on a recent laptop), see [`ml/README.md`](ml/README.md).
+trained classifier is not in the repository: `make get-model` downloads it from the
+[release](https://github.com/AbderrahimNeji/aegis/releases/tag/shield-v1) (96 MB) and checks it. Run it before starting, or
+restart Shield afterwards. Without it, Shield uses its rules only and the console says so. To train it yourself (about 25
+minutes on a recent laptop), see [`ml/README.md`](ml/README.md).
 
 To put it on a server with HTTPS, see [`docs/deploy.md`](docs/deploy.md).
 

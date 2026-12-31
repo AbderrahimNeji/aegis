@@ -41,8 +41,8 @@ of scans running at once (`.env.example`).
 
 ## Optional
 
-- **Classifier**: copy the trained model to `ml/models/shield/` (see [`ml/README.md`](../ml/README.md)) and restart. Without
-  it, Shield uses its rules only.
+- **Classifier**: `python3 scripts/get_model.py` downloads the trained model. Run it before starting, or restart `api`,
+  `worker` and `shield` afterwards. Without it, Shield uses its rules only.
 - **GitHub sign-in**: create an OAuth app with the callback `https://<domain>/api/auth/github/callback`, then set
   `AEGIS_GITHUB_CLIENT_ID` and `AEGIS_GITHUB_CLIENT_SECRET`.
 - **Real model** for the demo bots, the attacker and the judge: `AEGIS_LLM_*`. On an open server, visitors spend your credit.

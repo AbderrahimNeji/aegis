@@ -60,6 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
+      - run: python3 scripts/get_model.py
       - run: docker compose up -d --build --wait postgres redis api worker shield
       - run: ./scripts/smoke_test.sh
       # Aegis checks itself: the GitHub Action of this repository scans a demo bot of the stack that just started.
