@@ -245,7 +245,8 @@ trained classifier is not in the repository: `make get-model` downloads it from 
 restart Shield afterwards. Without it, Shield uses its rules only and the console says so. To train it yourself (about 25
 minutes on a recent laptop), see [`ml/README.md`](ml/README.md).
 
-To put it on a server with HTTPS, see [`docs/deploy.md`](docs/deploy.md).
+To put a public demo online over HTTPS, run `./deploy/install.sh` on a Linux server: see
+[`docs/deploy.md`](docs/deploy.md).
 
 Local development without Docker (campaigns then run inside the API process):
 
