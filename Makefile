@@ -1,4 +1,4 @@
-.PHONY: up down test lint eval smoke model dev-api dev-web
+.PHONY: up down test lint eval smoke get-model model dev-api dev-web
 
 up:            ## Start the whole stack (API, worker, web, Postgres, Redis)
 	@test -f .env || cp .env.example .env
@@ -19,6 +19,9 @@ eval:          ## Measure the judge on the labelled regression set
 
 smoke:         ## End-to-end test against the running stack
 	./scripts/smoke_test.sh
+
+get-model:     ## Download the trained classifier of Shield
+	python3 scripts/get_model.py
 
 model:         ## Build the data, train Shield's classifier, export it and run the benchmark (see ml/README.md)
 	cd ml && .venv/bin/python data.py && .venv/bin/python train.py && .venv/bin/python export.py && .venv/bin/python benchmark.py

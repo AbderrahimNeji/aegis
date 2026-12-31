@@ -1,8 +1,9 @@
 # Shield classifier
 
 A small prompt-injection detector (`microsoft/deberta-v3-xsmall`, fine-tuned) that Aegis Shield runs on the CPU in front
-of an LLM application. The weights are not in this repository: train them with the commands below. Without them, Shield
-uses its rules only.
+of an LLM application. The weights are published as a
+[release](https://github.com/AbderrahimNeji/aegis/releases/tag/shield-v1): `python3 scripts/get_model.py` downloads and
+checks them. You can also train them with the commands below. Without them, Shield uses its rules only.
 
 ## Reproduce
 
